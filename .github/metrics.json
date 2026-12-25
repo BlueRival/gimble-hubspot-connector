@@ -1,0 +1,36 @@
+{
+  "coverage": {
+    "lines": 100,
+    "branches": 97.22,
+    "functions": 99.5,
+    "statements": 99.25
+  },
+  "tests": 377,
+  "testSeconds": 0.6,
+  "lintWarnings": 0,
+  "vulnerabilities": 0,
+  "size": {
+    "bytes": 1067659,
+    "ceiling": 25682113,
+    "comparables": [
+      {
+        "name": "@hubspot/api-client",
+        "version": "14.1.3",
+        "bytes": 20545691,
+        "why": "The HubSpot client of the vendor."
+      },
+      {
+        "name": "jsforce",
+        "version": "3.13.4",
+        "bytes": 34520675,
+        "why": "A Salesforce client."
+      },
+      {
+        "name": "pipedrive",
+        "version": "43.0.2",
+        "bytes": 12091381,
+        "why": "The Pipedrive client of the vendor."
+      }
+    ]
+  }
+}
