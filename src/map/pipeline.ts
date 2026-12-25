@@ -26,6 +26,9 @@ const statusOf = (archived: boolean): RecordStatus => (archived ? 'archived' : '
 const inOrder = <T extends { readonly displayOrder: number }>(items: readonly T[]) =>
   [...items].sort((one, other) => one.displayOrder - other.displayOrder);
 
+/** A percentage with two decimals from a number from 0 to 1, because 0.55 times 100 is not 55 in binary numbers. */
+export const percentOf = (share: number) => String(Math.round(share * 10_000) / 100);
+
 function stageOf({ id, label, metadata, archived }: VendorStage, order: number) {
   const probability = probabilityOf(metadata);
   return {
@@ -33,8 +36,7 @@ function stageOf({ id, label, metadata, archived }: VendorStage, order: number) 
     name: label === '' ? id : label,
     order,
     outcome: outcomeOf(metadata),
-    // Two decimals of a percentage, because 0.55 times 100 is not 55 in binary numbers.
-    ...(probability === undefined ? {} : { probability: String(Math.round(probability * 10_000) / 100) }),
+    ...(probability === undefined ? {} : { probability: percentOf(probability) }),
     status: statusOf(archived),
   };
 }

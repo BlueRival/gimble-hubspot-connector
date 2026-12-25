@@ -6,6 +6,7 @@ import { Call, type CallUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Link, LinkSource } from '../links.js';
 import type { VendorRecord } from '../vendor/record.js';
+import { bodyOf, bodySent } from './body.js';
 import type { UnifiedProperties } from './fields.js';
 import {
   type Created,
@@ -24,9 +25,11 @@ import {
   type View,
 } from './record.js';
 
+/** The property that holds the body, as HTML. */
+const bodyProperty = 'hs_call_body';
+
 const textProperties = {
   subject: 'hs_call_title',
-  body: 'hs_call_body',
   ownerId: 'hubspot_owner_id',
   outcome: 'hs_call_disposition',
 } as const;
@@ -38,6 +41,7 @@ const directions = { inbound: 'INBOUND', outbound: 'OUTBOUND' } as const;
 /** The call properties that back unified fields, by property name. */
 export const callUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
+  [bodyProperty]: 'body',
   hs_timestamp: 'at',
   hs_call_direction: 'direction',
   hs_call_duration: 'durationSeconds',
@@ -86,6 +90,7 @@ export function callOf(record: VendorRecord, view: View, links: readonly Link[] 
   return Call.parse({
     ...metaOf(record, view),
     ...texts(properties, textProperties),
+    ...bodyOf(properties, bodyProperty),
     ...entry('at', instant(text(properties, 'hs_timestamp'))),
     ...entry('direction', direction),
     ...entry('durationSeconds', secondsOf(text(properties, 'hs_call_duration'))),
@@ -113,7 +118,10 @@ function detailsSent({ at, direction, durationSeconds }: CallUpdate): Sent {
 /** The HubSpot properties to send for a create or an update of a call. Links are not properties. */
 export function callProperties(changes: CallUpdate, view: View, clear: readonly string[] = []): Outcome<Sent> {
   return joinSent(callUnified, clear, [
-    { ok: true, value: { ...textSent(changes, textProperties), ...detailsSent(changes) } },
+    {
+      ok: true,
+      value: { ...textSent(changes, textProperties), ...bodySent(changes.body, bodyProperty), ...detailsSent(changes) },
+    },
     phoneSent(changes),
     customSent(changes.customFields, view.settings),
   ]);

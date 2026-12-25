@@ -40,6 +40,20 @@ describe('classify', () => {
     ]);
   });
 
+  it.each([
+    [409, 'CONFLICT', 'Contact already exists. Existing ID: 41'],
+    [400, 'VALIDATION_ERROR', 'Cannot set propertyName=email, value=ada@example.com on 42. 41 already has that value.'],
+  ])(
+    'reports a %i that names the record with the same value as duplicate, with its id',
+    (status, category, message) => {
+      expect(classify(respond(status, { status: 'error', category, message }))).toMatchObject({
+        kind: 'error',
+        error: { code: 'duplicate', retryable: false, duplicateOf: ['41'] },
+        diagnostic: { code: category, message },
+      });
+    },
+  );
+
   it('never copies the vendor text into the message, and gives it to the operator instead', () => {
     const got = classify(respond(400, vendorError));
     expect(JSON.stringify(got.kind === 'error' && got.error)).not.toContain('Vendor text.');
@@ -80,6 +94,7 @@ describe('classify', () => {
 
   it('reports another 4xx as rejected, a redirect as response_invalid and a certificate fault as final', () => {
     expect(classify(respond(409, vendorError))).toMatchObject({ kind: 'error', error: { code: 'rejected' } });
+    expect(classify(respond(409, ''))).toMatchObject({ kind: 'error', error: { code: 'rejected' } });
     expect(classify(respond(302, ''))).toMatchObject({ kind: 'error', error: { code: 'response_invalid' } });
     expect(classify(respond(500, ''))).toMatchObject({ kind: 'retry', reason: 'unavailable' });
     expect(classify(respond(525, ''))).toMatchObject({

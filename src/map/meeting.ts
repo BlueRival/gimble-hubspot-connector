@@ -6,6 +6,7 @@ import { Meeting, type MeetingUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Link, LinkSource } from '../links.js';
 import type { VendorRecord } from '../vendor/record.js';
+import { bodyOf, bodySent } from './body.js';
 import type { UnifiedProperties } from './fields.js';
 import {
   type Created,
@@ -22,9 +23,11 @@ import {
   type View,
 } from './record.js';
 
+/** The property that holds the body, as HTML. */
+const bodyProperty = 'hs_meeting_body';
+
 const textProperties = {
   subject: 'hs_meeting_title',
-  body: 'hs_meeting_body',
   ownerId: 'hubspot_owner_id',
   location: 'hs_meeting_location',
 } as const;
@@ -32,6 +35,7 @@ const textProperties = {
 /** The meeting properties that back unified fields, by property name. */
 export const meetingUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
+  [bodyProperty]: 'body',
   hs_meeting_start_time: 'startAt',
   hs_timestamp: 'startAt',
   hs_meeting_end_time: 'endAt',
@@ -70,6 +74,7 @@ export function meetingOf(record: VendorRecord, view: View, links: readonly Link
   return Meeting.parse({
     ...metaOf(record, view),
     ...texts(properties, textProperties),
+    ...bodyOf(properties, bodyProperty),
     startAt,
     endAt: instant(text(properties, 'hs_meeting_end_time')) ?? startAt,
     allDay: false,
@@ -90,7 +95,10 @@ function timesSent({ startAt, endAt }: MeetingUpdate): Sent {
 /** The HubSpot properties to send for a create or an update of a meeting. Links are not properties. */
 export function meetingProperties(changes: MeetingUpdate, view: View, clear: readonly string[] = []): Outcome<Sent> {
   return joinSent(meetingUnified, clear, [
-    { ok: true, value: { ...textSent(changes, textProperties), ...timesSent(changes) } },
+    {
+      ok: true,
+      value: { ...textSent(changes, textProperties), ...bodySent(changes.body, bodyProperty), ...timesSent(changes) },
+    },
     customSent(changes.customFields, view.settings),
   ]);
 }

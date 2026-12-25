@@ -79,6 +79,14 @@ describe('contactOf', () => {
     ]);
   });
 
+  it.each([
+    ['1990-05-17', '1990-05-17'],
+    ['05/17/1990', undefined],
+    ['', undefined],
+  ])('reads the birthday %j as %j, because HubSpot keeps any text', (text, birthday) => {
+    expect(contactOf(record({ date_of_birth: text }), view).birthday).toBe(birthday);
+  });
+
   it('leaves out an email too short to be one', () => {
     expect(contactOf(record({ email: 'a@' }), view).emails).toEqual([]);
   });

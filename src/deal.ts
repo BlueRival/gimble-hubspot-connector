@@ -73,6 +73,17 @@ const spec: ObjectSpec<Deal, DealUpdate, DealLinks> = {
 };
 const base = objectHandler<Deal, DealCreate, DealUpdate, DealLinks>(spec);
 
+/**
+ * The probability to send with a write that puts a deal in a stage: that of the stage, unless the write gives one for
+ * an open stage. HubSpot sets it itself a moment after a write that names none, over a value written in between: 4 of
+ * 12 were lost on a test account (2026-12-24), and none when the write names it. A closed deal gets that of its stage
+ * whatever was written: 16 of 16.
+ */
+function probabilityIn(every: readonly Pipeline[], stageId: string, { probability }: DealUpdate): DealUpdate {
+  const stage = every.flatMap(({ stages }) => stages).find(({ id }) => id === stageId);
+  return probability !== undefined && stage?.outcome === 'open' ? {} : entry('probability', stage?.probability);
+}
+
 /** Creates the deal in the stage it names, or the first open one, linked to its company and contacts. */
 async function create(ctx: CallContext, changes: DealCreate): Promise<Outcome<Deal>> {
   const every = await everyPipeline(ctx, readPipelines);
@@ -89,7 +100,8 @@ async function create(ctx: CallContext, changes: DealCreate): Promise<Outcome<De
     ...spec,
     created: () => ({ ok: true, value: { properties: {}, associations, linked } }),
   });
-  return made.create(ctx, { ...changes, ...place.value });
+  const probability = probabilityIn(every.value, place.value.stageId, changes);
+  return made.create(ctx, { ...changes, ...place.value, ...probability });
 }
 
 interface Edit {
@@ -97,14 +109,45 @@ interface Edit {
   readonly options: UpdateOptions;
 }
 
-/** Updates the deal. One that is moved is sent both its pipeline and its stage. */
-async function update(ctx: CallContext, id: RemoteId, { changes, options }: Edit): Promise<Outcome<Deal>> {
-  if (changes.pipelineId === undefined && changes.stageId === undefined)
-    return base.update(ctx, id, { changes, options });
+/** A move of a deal: where it is, where it goes, and all that the update asks for. */
+interface Move {
+  readonly now: Deal;
+  readonly every: readonly Pipeline[];
+  readonly place: DealUpdate & { readonly stageId: string };
+  readonly edit: Edit;
+}
+
+/**
+ * Moves the deal. HubSpot puts the probability of the new stage over a 0 that comes with the move of a lost deal, when
+ * the deal had another probability before: 8 of 8 on a test account (2026-12-24). HubSpot may have set that one to 0
+ * itself since, so every 0 for a lost deal is written after the move, where it stays: 12 of 12.
+ */
+async function move(ctx: CallContext, id: RemoteId, { now, every, place, edit }: Move): Promise<Outcome<Deal>> {
+  const { changes, options } = edit;
+  if (now.stageId === place.stageId) return base.update(ctx, id, { changes: { ...changes, ...place }, options });
+  const own = probabilityIn(every, place.stageId, changes);
+  const replaced = own.probability === undefined && Number(changes.probability) === 0 && now.outcome === 'lost';
+  if (!replaced) return base.update(ctx, id, { changes: { ...changes, ...place, ...own }, options });
+  const first = { ...place, ...probabilityIn(every, place.stageId, {}) };
+  const moved = await base.update(ctx, id, { changes: first, options: {} });
+  const { pipelineId: _, stageId: __, ...others } = changes;
+  return moved.ok ? base.update(ctx, id, { changes: others, options }) : moved;
+}
+
+/** Updates the deal. One that is moved is sent its pipeline, its stage and the probability of the stage. */
+async function update(ctx: CallContext, id: RemoteId, edit: Edit): Promise<Outcome<Deal>> {
+  const { changes, options } = edit;
+  if (changes.pipelineId === undefined && changes.stageId === undefined) return base.update(ctx, id, edit);
   const every = await everyPipeline(ctx, readPipelines);
   if (!every.ok) return every;
   const place = placeOf(every.value, changes);
-  return place.ok ? base.update(ctx, id, { changes: { ...changes, ...place.value }, options }) : place;
+  if (!place.ok) return place;
+  if (changes.probability !== undefined && Number(changes.probability) !== 0) {
+    const own = probabilityIn(every.value, place.value.stageId, changes);
+    return base.update(ctx, id, { changes: { ...changes, ...place.value, ...own }, options });
+  }
+  const now = await base.get(ctx, id, {});
+  return now.ok ? move(ctx, id, { now: now.value, every: every.value, place: place.value, edit }) : now;
 }
 
 export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = { ...base, create, update };
@@ -120,9 +163,9 @@ export const dealFeatures: FeatureOf<'deal'> = {
   fields: {
     name: { ...readWrite, requiredOnCreate: true, clearable: false },
     amount: readWrite,
-    probability: unreadable,
+    probability: { ...readWrite, clearable: false },
     closeDate: readWrite,
-    lostReason: unreadable,
+    lostReason: readWrite,
     companyId: readWrite,
     ownerId: readWrite,
     source: unreadable,

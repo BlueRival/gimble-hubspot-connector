@@ -48,6 +48,7 @@ describe('meetingOf', () => {
       updatedAt: '2026-01-03T03:04:05.000Z',
       subject: 'Product demo',
       body: 'Show the new reports.',
+      bodyHtml: 'Show the new reports.',
       ownerId: '77',
       startAt: start,
       endAt: end,

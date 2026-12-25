@@ -7,7 +7,7 @@ import { type FeatureOf, normalizeEmail } from '@gimble/server/connector';
 import { contactOf, contactProperties } from './map/contact.js';
 import { contactToCompany, primaryCompanies } from './links.js';
 import { objectHandler, type Matcher } from './object.js';
-import { readOnly, readWrite, unreadable } from './features.js';
+import { readOnly, readWrite } from './features.js';
 import { primaryRelink } from './relink.js';
 
 /** The HubSpot filter for a search by email, and the test each record it returns must pass to be an exact match. */
@@ -62,7 +62,7 @@ export const contactFeatures: FeatureOf<'contact'> = {
     title: readWrite,
     ownerId: readWrite,
     companyId: readWrite,
-    birthday: unreadable,
+    birthday: readWrite,
     emails: { ...readWrite, clearable: false },
     phones: { ...readWrite, clearable: false },
     addresses: { ...readWrite, clearable: false },

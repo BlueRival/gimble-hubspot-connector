@@ -48,6 +48,7 @@ describe('callOf', () => {
       updatedAt: '2026-01-03T03:04:05.000Z',
       subject: 'Discovery call',
       body: 'Wants a demo.',
+      bodyHtml: 'Wants a demo.',
       ownerId: '77',
       at: '2026-02-01T09:00:00.000Z',
       direction: 'outbound',

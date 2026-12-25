@@ -222,10 +222,10 @@
             "clearable": true
           },
           "birthday": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
-            "clearable": false
+            "clearable": true
           },
           "emails": {
             "readable": true,
@@ -297,8 +297,8 @@
             "clearable": true
           },
           "ownerId": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "create_only",
             "requiredOnCreate": false,
             "clearable": false
           },
@@ -315,7 +315,7 @@
             "clearable": false
           },
           "source": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
@@ -414,8 +414,8 @@
             "clearable": true
           },
           "probability": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
             "clearable": false
           },
@@ -426,10 +426,10 @@
             "clearable": true
           },
           "lostReason": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
-            "clearable": false
+            "clearable": true
           },
           "companyId": {
             "readable": true,
@@ -564,7 +564,7 @@
             "clearable": true
           },
           "bodyHtml": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
@@ -600,7 +600,7 @@
             "clearable": true
           },
           "completedAt": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
@@ -650,7 +650,7 @@
             "clearable": true
           },
           "bodyHtml": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
@@ -736,7 +736,7 @@
             "clearable": true
           },
           "bodyHtml": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
@@ -821,7 +821,7 @@
             "clearable": true
           },
           "bodyHtml": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false

@@ -116,6 +116,14 @@ describe('dealOf', () => {
     expect(dealOf(record(), view, linked).closedAt).toBeUndefined();
   });
 
+  it('reads the probability as a percentage, and the lost reason', () => {
+    const deal = dealOf(
+      record({ hs_deal_stage_probability: '0.200000000000000011', closed_lost_reason: 'Price' }),
+      view,
+    );
+    expect([deal.probability, deal.lostReason]).toEqual(['20', 'Price']);
+  });
+
   it('reads a deal with nothing filled in, and one in a stage the account no longer has as open', () => {
     const empty = { dealname: null, amount: '', closedate: null, dealstage: 'gone' };
     expect(dealOf(record(empty), view, undefined)).toMatchObject({ name: '41', outcome: 'open', contactIds: [] });
@@ -152,6 +160,15 @@ describe('dealProperties', () => {
         region: 'East',
       },
     });
+  });
+
+  it('sends the probability from 0 to 1 and the lost reason, and empties the lost reason', () => {
+    const changes = DealUpdate.parse({ probability: '28.5', lostReason: 'Price' });
+    expect(dealProperties(changes, view)).toEqual({
+      ok: true,
+      value: { hs_deal_stage_probability: '0.285', closed_lost_reason: 'Price' },
+    });
+    expect(dealProperties({}, view, ['lostReason'])).toEqual({ ok: true, value: { closed_lost_reason: '' } });
   });
 
   it('sends another currency only to an account that has a field for it', () => {
@@ -205,7 +222,7 @@ describe('deal handlers', () => {
     expect(sent[1]?.body).toEqual({
       kind: 'json',
       value: {
-        properties: { dealname: 'Renewal', pipeline: 'default', dealstage: 'sent' },
+        properties: { dealname: 'Renewal', pipeline: 'default', dealstage: 'sent', hs_deal_stage_probability: '0.9' },
         associations: [link('6', 5), link('31', 3), link('32', 3)],
       },
     });
@@ -214,13 +231,84 @@ describe('deal handlers', () => {
   it('sends the pipeline with a new stage, and reads the deal, whose other fields the answer leaves out', async () => {
     const none = { results: [] };
     const changed = { ...record(), properties: { dealstage: 'won' } };
-    const { http, sent } = fakeHttp([pipelines, changed, record({ dealstage: 'won' }), none, none, pipelines]);
+    const { http, sent } = fakeHttp([
+      pipelines,
+      record(),
+      none,
+      none,
+      pipelines,
+      changed,
+      record({ dealstage: 'won' }),
+      none,
+      none,
+      pipelines,
+    ]);
     const got = await deals.update?.(context(http), id, { changes: update({ stageId: 'won' }), options: {} });
     expect(got).toMatchObject({ ok: true, value: { name: 'Renewal', stageId: 'won', outcome: 'won' } });
-    expect(sent[1]?.body).toEqual({
+    expect(sent[5]?.body).toEqual({
       kind: 'json',
-      value: { properties: { pipeline: 'default', dealstage: 'won' } },
+      value: { properties: { pipeline: 'default', dealstage: 'won', hs_deal_stage_probability: '1' } },
     });
+  });
+
+  it.each([
+    [{ stageId: 'sent' }, 5, { pipeline: 'default', dealstage: 'sent' }],
+    [
+      { stageId: 'sent', probability: '80' },
+      1,
+      { pipeline: 'default', dealstage: 'sent', hs_deal_stage_probability: '0.8' },
+    ],
+    [
+      { stageId: 'won', probability: '80' },
+      1,
+      { pipeline: 'default', dealstage: 'won', hs_deal_stage_probability: '1' },
+    ],
+  ])('sends the probability that HubSpot will keep for the update %j', async (changes, index, properties) => {
+    const none = { results: [] };
+    const read = [record(), none, none, pipelines];
+    const { http, sent } = fakeHttp([pipelines, ...(index === 5 ? read : []), record(), ...read]);
+    await deals.update?.(context(http), id, { changes: update(changes), options: {} });
+    expect(sent[index]).toMatchObject({ method: 'PATCH' });
+    expect(sent[index]?.body).toEqual({ kind: 'json', value: { properties } });
+  });
+
+  it('sets a probability of 0 after the move of a lost deal that had another one', async () => {
+    const none = { results: [] };
+    const lost = record({ dealstage: 'lost', hs_deal_stage_probability: '0.3' });
+    const read = [record(), none, none, pipelines];
+    const { http, sent } = fakeHttp([pipelines, lost, none, none, pipelines, record(), ...read, record(), ...read]);
+    const changes = update({ stageId: 'sent', probability: '0', name: 'Again' });
+    expect(await deals.update?.(context(http), id, { changes, options: {} })).toMatchObject({ ok: true });
+    const written = sent.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
+    expect(written).toEqual([
+      {
+        kind: 'json',
+        value: { properties: { pipeline: 'default', dealstage: 'sent', hs_deal_stage_probability: '0.9' } },
+      },
+      { kind: 'json', value: { properties: { dealname: 'Again', hs_deal_stage_probability: '0' } } },
+    ]);
+  });
+
+  it('sets nothing else when the move of a lost deal is refused', async () => {
+    const none = { results: [] };
+    const lost = record({ dealstage: 'lost', hs_deal_stage_probability: '0.3' });
+    const { http, sent } = fakeHttp([pipelines, lost, none, none, pipelines]);
+    const refused = fail('permission_denied', 'No.');
+    const json: typeof http.json = async (request, schema, classifier) =>
+      request.method === 'PATCH' ? refused : http.json(request, schema, classifier);
+    const edit = { changes: update({ stageId: 'sent', probability: '0' }), options: {} };
+    expect(await deals.update?.(context({ ...http, json }), id, edit)).toEqual(refused);
+    expect(sent).toHaveLength(5);
+  });
+
+  it('sends nothing when the deal to move cannot be read', async () => {
+    const { http, sent } = fakeHttp([pipelines]);
+    const refused = fail('not_found', 'No.');
+    const json: typeof http.json = async (request, schema, classifier) =>
+      request.url.includes('deals/41') ? refused : http.json(request, schema, classifier);
+    const moved = { changes: update({ stageId: 'won' }), options: {} };
+    expect(await deals.update?.(context({ ...http, json }), id, moved)).toEqual(refused);
+    expect(sent.map(({ method }) => method)).toEqual(['GET']);
   });
 
   it('does not read the pipelines before an update that moves nothing', async () => {

@@ -2,7 +2,7 @@
 // Written from:
 // - https://developers.hubspot.com/docs/api-reference/error-handling (status codes, error body, 423, 477, 5xx)
 // - https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines (429 body, policyName, headers)
-import type { Issue } from '@gimble/server';
+import { type Issue, RemoteId } from '@gimble/server';
 import { type Classification, type Classifier, type HttpResponse, parseJson } from '@gimble/server/connector';
 import { z } from 'zod';
 
@@ -29,6 +29,7 @@ export const messages = {
   daily: 'The daily request limit of this CRM account is used up. Try again after it resets.',
   moving: 'The CRM account is being moved to another data center. Try again later.',
   redirect: 'The CRM answered with a redirect, which Gimble does not follow.',
+  duplicate: 'The CRM already has a record with this value.',
   rejected: 'The CRM refused the request.',
   down: 'The CRM could not handle the request.',
   value: 'The CRM refused this value.',
@@ -91,16 +92,35 @@ function moving(response: HttpResponse, vendor: ErrorBody): Classification {
   };
 }
 
+/**
+ * The record HubSpot names when another one has the value: "Contact already exists. Existing ID: 41" with 409 on a
+ * create, and "... 41 already has that value." with 400 on an update (seen on a test account, 2026-12-24).
+ */
+const existing = /Existing ID: (\d+)|(\d+) already has that value/;
+
+/** The failure for a record HubSpot refuses because another one has the same value, if this is that. */
+function duplicated(vendor: ErrorBody): Classification | undefined {
+  const found = existing.exec(vendor.message ?? '');
+  const id = RemoteId.safeParse(found?.[1] ?? found?.[2]);
+  if (!id.success) return undefined;
+  const failed = error('duplicate', messages.duplicate, vendor);
+  return { ...failed, error: { ...failed.error, duplicateOf: [id.data] } };
+}
+
+/** The failure for input HubSpot does not take. */
+function invalid(vendor: ErrorBody): Classification {
+  const failed = error('validation_failed', messages[400], vendor);
+  const found = issues(vendor);
+  return found.length === 0 ? failed : { ...failed, error: { ...failed.error, issues: found } };
+}
+
 function refused(status: number, vendor: ErrorBody): Classification {
   if (status === 401) return error('auth_required', messages[401], vendor);
   if (status === 403) return error('permission_denied', messages[403], vendor);
   if (status === 404) return error('not_found', messages[404], vendor);
-  if (status === 400) {
-    const failed = error('validation_failed', messages[400], vendor);
-    const found = issues(vendor);
-    return found.length === 0 ? failed : { ...failed, error: { ...failed.error, issues: found } };
-  }
-  return error('rejected', messages.rejected, vendor);
+  const duplicate = duplicated(vendor);
+  if (duplicate !== undefined) return duplicate;
+  return status === 400 ? invalid(vendor) : error('rejected', messages.rejected, vendor);
 }
 
 function failed(response: HttpResponse): Classification {

@@ -182,8 +182,9 @@ one of them, pass the limits of that plan in `limitsOverride`.
 - Leads: list, list by time of change, list deleted, get, create, update, delete and search by name. A lead's names,
   job title, email address, phone numbers and address are those of its primary contact, and follow the contact rules.
   Create makes the contact, then the lead named after it; if the lead is refused, the error's `partial` names the
-  contact that was made. `leadStatus` is HubSpot's lead label. A lead's owner and conversion are not read yet, and
-  `converted` reads as false.
+  contact that was made. `leadStatus` is HubSpot's lead label. A lead's
+  `ownerId` is written when the lead is created and not after, because HubSpot drops a later change. `source` is set by
+  HubSpot. A lead's conversion is not read, and `converted` reads as false.
 - Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `companyId` is the
   deal's primary company and `contactIds` are all its contacts; writing
   `contactIds` in an update makes them exactly the ones given. HubSpot keeps the
@@ -193,14 +194,20 @@ one of them, pass the limits of that plan in `limitsOverride`.
   with several currencies, an amount whose currency is not known is read without one.
 - An update reads the record afterwards, because HubSpot answers with the changed fields only.
 - A custom field that is a list without options, such as `hs_all_contact_vids`, has the type `unsupported`.
-- A deal's probability, lost reason and source are not read into the unified fields yet. HubSpot's own fields for them
-  are among the custom fields.
+- A deal's `probability` changes to that of the stage when the deal moves, unless the update gives one. It cannot be
+  emptied. A deal's source is not read into the unified fields; HubSpot's own fields for it are among the custom fields.
+- Notes, tasks, calls and meetings: HubSpot keeps the text as HTML. `body` is that text without the tags, and
+  `bodyHtml`, read only, is the HTML as HubSpot gives it. Clean it before you show it on a page. Writing `body` replaces
+  the HTML, formatting included.
 - Pipelines: list and get, read only, for deals.
 - Company search: by name or domain. Contact search: by email address. Lead and deal search: by name.
+- Two contacts cannot have the same email address. A write that would make them so fails with `duplicate`, and
+  `duplicateOf` holds the id of the contact that has it.
 - A contact has one email address, up to three phone numbers (work, mobile and fax, one each) and one address.
   A contact's company is its primary company. Changing the company of a contact or a deal moves the primary mark: the
   company it had stays linked in HubSpot, without the mark. An update that changes links takes several calls. When one
-  fails, part of the change can be done; sending the same update again finishes it. A contact's birthday is not read yet.
+  fails, part of the change can be done; sending the same update again finishes it. A contact's `birthday`
+  is read when HubSpot's date of birth, which is free text, holds a date such as `1990-05-17`.
 
 ## Changes
 

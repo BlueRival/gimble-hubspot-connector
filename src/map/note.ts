@@ -6,6 +6,7 @@ import { Note, type NoteUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Link, LinkSource } from '../links.js';
 import type { VendorRecord } from '../vendor/record.js';
+import { bodyOf, bodySent } from './body.js';
 import type { UnifiedProperties } from './fields.js';
 import {
   type Created,
@@ -19,11 +20,15 @@ import {
   type View,
 } from './record.js';
 
-const textProperties = { body: 'hs_note_body', ownerId: 'hubspot_owner_id' } as const;
+/** The property that holds the body, as HTML. */
+const bodyProperty = 'hs_note_body';
+
+const textProperties = { ownerId: 'hubspot_owner_id' } as const;
 
 /** The note properties that back unified fields, by property name. */
 export const noteUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
+  [bodyProperty]: 'body',
   hs_createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
   hs_object_id: 'id',
@@ -47,13 +52,18 @@ export const noteLinks: LinkSource = {
 
 /** The unified note of a HubSpot note, with the records it links to. */
 export function noteOf(record: VendorRecord, view: View, links: readonly Link[] = []): Note {
-  return Note.parse({ ...metaOf(record, view), ...texts(record.properties, textProperties), links });
+  return Note.parse({
+    ...metaOf(record, view),
+    ...texts(record.properties, textProperties),
+    ...bodyOf(record.properties, bodyProperty),
+    links,
+  });
 }
 
 /** The HubSpot properties to send for a create or an update of a note. Links are not properties. */
 export function noteProperties(changes: NoteUpdate, view: View, clear: readonly string[] = []): Outcome<Sent> {
   return joinSent(noteUnified, clear, [
-    { ok: true, value: textSent(changes, textProperties) },
+    { ok: true, value: { ...textSent(changes, textProperties), ...bodySent(changes.body, bodyProperty) } },
     customSent(changes.customFields, view.settings),
   ]);
 }

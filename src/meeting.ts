@@ -3,7 +3,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide
 import type { Meeting, MeetingCreate, MeetingUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
-import { readWrite, unreadable } from './features.js';
+import { readOnly, readWrite, unreadable } from './features.js';
 import { type Link, linkedRecords } from './links.js';
 import { meetingCreated, meetingLinks, meetingOf, meetingProperties } from './map/meeting.js';
 import { objectHandler } from './object.js';
@@ -41,7 +41,7 @@ export const meetingFeatures: FeatureOf<'meeting'> = {
   fields: {
     subject: required,
     body: readWrite,
-    bodyHtml: unreadable,
+    bodyHtml: readOnly,
     ownerId: required,
     startAt: required,
     endAt: required,

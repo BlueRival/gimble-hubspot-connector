@@ -20,5 +20,5 @@ test('the live suite passes against the sandbox', async () => {
     profile,
     ...fixtures,
   });
-  expect(report).toMatchObject({ ok: true, live: { passed: true } });
+  expect(report).toMatchObject({ ok: true, live: { passed: true, problems: [] } });
 });

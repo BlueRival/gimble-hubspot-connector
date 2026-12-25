@@ -14,13 +14,14 @@
           "hs_task_body": "With the new prices.",
           "hubspot_owner_id": "77",
           "hs_timestamp": "2026-02-10T17:00:00.000Z",
-          "hs_task_status": "NOT_STARTED",
+          "hs_task_status": "COMPLETED",
           "hs_task_priority": "HIGH",
           "hs_task_type": "TODO",
           "hs_createdate": "2026-01-02T03:04:05.000Z",
           "hs_lastmodifieddate": "2026-02-03T04:05:06.000Z",
           "hs_object_id": "801",
-          "region": "North"
+          "region": "North",
+          "hs_task_completion_date": "2026-02-10T16:00:00.000Z"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",

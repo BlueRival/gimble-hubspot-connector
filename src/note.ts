@@ -3,7 +3,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide
 import type { Note, NoteCreate, NoteUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
-import { readWrite, unreadable } from './features.js';
+import { readOnly, readWrite, unreadable } from './features.js';
 import { type Link, linkedRecords } from './links.js';
 import { noteCreated, noteLinks, noteOf, noteProperties } from './map/note.js';
 import { objectHandler } from './object.js';
@@ -36,7 +36,7 @@ export const noteFeatures: FeatureOf<'note'> = {
   fields: {
     subject: unreadable,
     body: readWrite,
-    bodyHtml: unreadable,
+    bodyHtml: readOnly,
     ownerId: readWrite,
     links: { readable: true, writable: 'always', requiredOnCreate: true, clearable: false },
   },

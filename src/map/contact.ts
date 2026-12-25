@@ -1,7 +1,7 @@
 // How HubSpot contact records become unified contacts and back, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/properties/guide
-import { Contact, type ContactUpdate, EmailAddress, PhoneNumber } from '@gimble/server';
+import { Contact, type ContactUpdate, EmailAddress, LocalDate, PhoneNumber } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Linked } from '../links.js';
 import type { VendorRecord } from '../vendor/record.js';
@@ -10,6 +10,7 @@ import {
   addressOf,
   addressSent,
   customSent,
+  entry,
   invalid,
   joinSent,
   metaOf,
@@ -38,10 +39,14 @@ const personText = { firstName: 'firstname', lastName: 'lastname', title: 'jobti
 
 const textProperties = { ...personText, ownerId: 'hubspot_owner_id' } as const;
 
+/** Free text in HubSpot, so it is read only when it holds a date. */
+const birthdayProperty = 'date_of_birth';
+
 /** The contact properties that back unified fields, by property name. */
 export const contactUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   email: 'emails',
+  [birthdayProperty]: 'birthday',
   ...Object.fromEntries(Object.values(phoneProperties).map((name) => [name, 'phones'])),
   ...Object.fromEntries(Object.values(addressProperties).map((name) => [name, 'addresses'])),
   createdate: 'createdAt',
@@ -96,6 +101,7 @@ export function contactOf(record: VendorRecord, view: View, linked: Linked = {})
     ...metaOf(record, view),
     ...texts(properties, textProperties),
     ...person,
+    ...entry('birthday', LocalDate.safeParse(properties[birthdayProperty]).data),
     ...linked,
     name: nameOf(person, record.id),
     status: 'active',
@@ -125,7 +131,7 @@ function phoneSent(phones: ContactUpdate['phones']): Outcome<Sent> {
 /** The HubSpot properties to send for a create or an update of a contact. */
 export function contactProperties(changes: ContactUpdate, view: View, clear: readonly string[] = []): Outcome<Sent> {
   return joinSent(contactUnified, clear, [
-    { ok: true, value: textSent(changes, textProperties) },
+    { ok: true, value: { ...textSent(changes, textProperties), ...entry(birthdayProperty, changes.birthday) } },
     emailSent(changes.emails),
     phoneSent(changes.phones),
     addressSent(changes.addresses, addressProperties, 'This CRM keeps one address on a contact. Give at most one.'),

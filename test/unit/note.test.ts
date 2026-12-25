@@ -39,6 +39,7 @@ describe('noteOf', () => {
       createdAt: '2026-01-02T03:04:05.000Z',
       updatedAt: '2026-01-03T03:04:05.000Z',
       body: 'Called back.',
+      bodyHtml: 'Called back.',
       ownerId: '77',
       customFields: { topic: { type: 'text', value: 'Renewal' } },
       links,

@@ -45,6 +45,7 @@ describe('taskOf', () => {
       updatedAt: '2026-01-03T03:04:05.000Z',
       subject: 'Send the proposal',
       body: 'With the new prices.',
+      bodyHtml: 'With the new prices.',
       ownerId: '77',
       due: { kind: 'instant', at: '2026-02-01T09:00:00.000Z' },
       done: false,

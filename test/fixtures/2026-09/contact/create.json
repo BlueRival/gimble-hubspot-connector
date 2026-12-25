@@ -45,7 +45,8 @@
         "type": "boolean",
         "value": true
       }
-    }
+    },
+    "birthday": "1990-05-17"
   },
   "responses": [
     {
@@ -69,7 +70,8 @@
           "createdate": "2026-01-02T03:04:05.000Z",
           "lastmodifieddate": "2026-02-03T04:05:06.000Z",
           "hs_object_id": "601",
-          "vip": "true"
+          "vip": "true",
+          "date_of_birth": "1990-05-17"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",
@@ -104,7 +106,8 @@
         "state": "OR",
         "zip": "97477",
         "country": "United States",
-        "vip": "true"
+        "vip": "true",
+        "date_of_birth": "1990-05-17"
       }
     }
   }

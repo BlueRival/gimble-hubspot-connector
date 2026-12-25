@@ -3,7 +3,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide
 import type { Call, CallCreate, CallUpdate, RemoteId } from '@gimble/server';
 import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/server/connector';
-import { readWrite, unreadable } from './features.js';
+import { readOnly, readWrite } from './features.js';
 import { type Link, linkedRecords } from './links.js';
 import { callCreated, callLinks, callOf, callProperties } from './map/call.js';
 import { entry } from './map/record.js';
@@ -57,7 +57,7 @@ export const callFeatures: FeatureOf<'call'> = {
   fields: {
     subject: readWrite,
     body: readWrite,
-    bodyHtml: unreadable,
+    bodyHtml: readOnly,
     ownerId: readWrite,
     at: { readable: true, writable: 'always', requiredOnCreate: true, clearable: false },
     direction: { ...readWrite, clearable: false },

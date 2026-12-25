@@ -3,7 +3,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide
 import type { LoggedEmail, LoggedEmailCreate, LoggedEmailUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
-import { readWrite } from './features.js';
+import { createOnly, readWrite } from './features.js';
 import { type Link, linkedRecords } from './links.js';
 import { emailCreated, emailLinks, emailOf, emailProperties } from './map/email.js';
 import { objectHandler } from './object.js';
@@ -24,9 +24,6 @@ export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUp
   created: emailCreated,
   relinks: activityRelinks(emailLinks),
 });
-
-/** A field written once, when the email is logged. */
-const createOnly = { readable: true, writable: 'create_only', requiredOnCreate: false, clearable: false } as const;
 
 /**
  * What emails support. An email links only to contacts, companies and deals. Its time is

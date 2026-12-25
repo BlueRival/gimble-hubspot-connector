@@ -21,6 +21,7 @@ import {
   texts,
   type View,
 } from './record.js';
+import { percentOf } from './pipeline.js';
 import { dayIn, noonOf } from './time.js';
 
 /** The deal property that holds "The name you have given this deal". */
@@ -31,10 +32,19 @@ const textProperties = {
   ownerId: 'hubspot_owner_id',
   pipelineId: 'pipeline',
   stageId: 'dealstage',
+  lostReason: 'closed_lost_reason',
 } as const;
 
+/** From 0 to 1. HubSpot sets it to that of the stage when a deal moves and the write does not give it. */
+const probabilityProperty = 'hs_deal_stage_probability';
+
 /** The properties an update can empty. */
-const cleared: UnifiedProperties = { amount: 'amount', closedate: 'closeDate', hubspot_owner_id: 'ownerId' };
+const cleared: UnifiedProperties = {
+  amount: 'amount',
+  closedate: 'closeDate',
+  hubspot_owner_id: 'ownerId',
+  closed_lost_reason: 'lostReason',
+};
 
 /**
  * The currency of a deal. HubSpot's reference does not give this name, so it is used only when it is among the field
@@ -47,6 +57,7 @@ export const dealUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   ...cleared,
   [currencyProperty]: 'amount',
+  [probabilityProperty]: 'probability',
   createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
   hs_object_id: 'id',
@@ -68,6 +79,14 @@ function amountOf(properties: Properties, { settings }: View): Money | undefined
   return Money.safeParse({ amount: text(properties, 'amount'), ...entry('currency', currency) }).data;
 }
 
+function probabilityOf(properties: Properties): string | undefined {
+  const share = text(properties, probabilityProperty);
+  return share === undefined ? undefined : percentOf(Number(share));
+}
+
+const probabilitySent = (percent: string | undefined): Sent =>
+  percent === undefined ? {} : { [probabilityProperty]: String(Math.round(Number(percent) * 100) / 10_000) };
+
 /** Where a deal without a pipeline or a stage is. HubSpot puts a deal that names no pipeline in the default one. */
 const nowhere = { pipelineId: 'default', stageId: 'none' } as const;
 
@@ -84,6 +103,7 @@ export function dealOf(record: VendorRecord, view: View, linked: DealLinks = not
     ...texts(properties, textProperties),
     ...links,
     ...entry('amount', amountOf(properties, view)),
+    ...entry('probability', probabilityOf(properties)),
     ...entry('closeDate', dayIn(closing, view.settings.timeZone)),
     ...(outcome === 'open' ? {} : entry('closedAt', instant(closing))),
     outcome,
@@ -108,6 +128,7 @@ export function dealProperties(changes: DealUpdate, view: View, clear: readonly 
   const closing = closeDate === undefined ? undefined : noonOf(closeDate, view.settings.timeZone);
   return joinSent(cleared, clear, [
     { ok: true, value: { ...textSent(changes, textProperties), ...entry('closedate', closing) } },
+    { ok: true, value: probabilitySent(changes.probability) },
     amountSent(changes.amount, view),
     customSent(changes.customFields, view.settings),
   ]);

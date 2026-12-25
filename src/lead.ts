@@ -24,7 +24,7 @@ import {
   type Outcome,
 } from '@gimble/server/connector';
 import { leadContacts } from './contact.js';
-import { readOnly, readWrite, unreadable } from './features.js';
+import { createOnly, readOnly, readWrite, unreadable } from './features.js';
 import { leadToContact, type Links, primaryContacts } from './links.js';
 import type { Person } from './map/contact.js';
 import { leadName, leadOf, leadProperties } from './map/lead.js';
@@ -159,10 +159,11 @@ export const leadFeatures: FeatureOf<'lead'> = {
     firstName: readWrite,
     lastName: readWrite,
     title: readWrite,
-    ownerId: unreadable,
+    // HubSpot drops an owner set later within seconds, unless the lead's contact has it (seen on 2026-12-24).
+    ownerId: createOnly,
     companyName: unreadable,
     website: unreadable,
-    source: unreadable,
+    source: readOnly,
     leadStatus: readWrite,
     emails: { ...readWrite, clearable: false },
     phones: { ...readWrite, clearable: false },
