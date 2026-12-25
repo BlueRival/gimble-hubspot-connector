@@ -46,7 +46,7 @@ async function dealLinks(ctx: CallContext, ids: readonly string[]): Promise<Outc
 function matcherOf({ value }: SearchQuery): Matcher {
   const name = normalizeName(value);
   return {
-    filter: { propertyName: dealName, operator: 'EQ', value },
+    anyOf: [{ propertyName: dealName, operator: 'EQ', value }],
     matches: ({ properties }) => normalizeName(properties[dealName] ?? '') === name,
   };
 }

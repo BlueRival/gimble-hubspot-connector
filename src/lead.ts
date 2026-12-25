@@ -49,7 +49,7 @@ async function leadPeople(ctx: CallContext, ids: readonly string[]): Promise<Out
 function matcherOf({ value }: SearchQuery): Matcher {
   const name = normalizeName(value);
   return {
-    filter: { propertyName: leadName, operator: 'EQ', value },
+    anyOf: [{ propertyName: leadName, operator: 'EQ', value }],
     matches: ({ properties }) => normalizeName(properties[leadName] ?? '') === name,
   };
 }

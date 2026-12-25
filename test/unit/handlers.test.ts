@@ -194,6 +194,33 @@ describe('contact search', () => {
       'ADA@Example.com',
     ]);
   });
+
+  it('asks for the phone number with and without its country code, and keeps only the same digits', async () => {
+    const found = (properties: object) => ({ id: '31', properties });
+    const same = [found({ phone: '+1 (212) 555-0142' }), found({ mobilephone: '12125550142', phone: '555-0143' })];
+    const { http, sent } = fakeHttp([
+      { results: [...same, found({ phone: '212 555 0142' }), found({})] },
+      { results: [] },
+    ]);
+    const value = '+1 212.555.0142';
+    const got = await contacts.search?.(context(http), SearchQuery.parse({ field: 'phone', value }));
+    const names = ['phone', 'mobile', 'international_phone', 'international_mobile'];
+    const equal = (name: string) => ({
+      filters: [{ propertyName: `hs_searchable_calculated_${name}_number`, operator: 'EQ', value: '12125550142' }],
+    });
+    expect(sent[0]?.body).toMatchObject({ value: { filterGroups: names.map(equal) } });
+    expect(got?.ok && got.value.items).toHaveLength(2);
+  });
+
+  it('asks for a phone number without the zeros at its start, which HubSpot leaves out', async () => {
+    const { http, sent } = fakeHttp([
+      { results: [{ id: '31', properties: { phone: '020 7946 0958' } }] },
+      { results: [] },
+    ]);
+    const got = await contacts.search?.(context(http), SearchQuery.parse({ field: 'phone', value: '(020) 79460958' }));
+    expect(JSON.stringify(sent[0]?.body)).toContain('"value":"2079460958"');
+    expect(got?.ok && got.value.items).toHaveLength(1);
+  });
 });
 
 describe('contact companies', () => {

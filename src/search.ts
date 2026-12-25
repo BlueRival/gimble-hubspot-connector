@@ -18,7 +18,8 @@ export type Filter =
 export interface Search {
   readonly url: string;
   readonly operation: string;
-  readonly filter: Filter;
+  /** A record is found when it passes one of these. HubSpot takes five at most. */
+  readonly anyOf: readonly Filter[];
   readonly properties: readonly string[];
   readonly limit: number;
   readonly after?: string;
@@ -33,9 +34,9 @@ export interface Found {
 
 /** Sends one search to `url` and returns its records and where the next page starts. */
 export async function search(ctx: CallContext, query: Search): Promise<Outcome<Found>> {
-  const { url, operation, filter, properties, limit, after, ascendingBy } = query;
+  const { url, operation, anyOf, properties, limit, after, ascendingBy } = query;
   const body = {
-    filterGroups: [{ filters: [filter] }],
+    filterGroups: anyOf.map((filter) => ({ filters: [filter] })),
     ...(ascendingBy === undefined ? {} : { sorts: [{ propertyName: ascendingBy, direction: 'ASCENDING' }] }),
     properties,
     limit,
@@ -95,7 +96,7 @@ export async function syncPage(
   const { since, after } = position.value;
   const { modifiedProperty, ...rest } = sync;
   const filter = { propertyName: modifiedProperty, operator: 'GTE', value: since } as const;
-  const query = { ...rest, filter, ascendingBy: modifiedProperty, ...(after === undefined ? {} : { after }) };
+  const query = { ...rest, anyOf: [filter], ascendingBy: modifiedProperty, ...(after === undefined ? {} : { after }) };
   const found = await search(ctx, query);
   if (!found.ok) return found;
   const next = nextPosition(position.value, found.value, sync.limit);

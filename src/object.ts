@@ -21,9 +21,9 @@ import { RecordPage, VendorRecord } from './vendor/record.js';
 /** The most records HubSpot returns on one page of a list. */
 const maxPage = 100;
 
-/** A HubSpot filter for a search, and the test each record it returns must pass to be an exact match. */
+/** The HubSpot filters for a search, of which a record passes one, and the test each record must pass to be exact. */
 export interface Matcher {
-  readonly filter: Filter;
+  readonly anyOf: readonly Filter[];
   readonly matches: (record: VendorRecord) => boolean;
 }
 
@@ -198,12 +198,12 @@ async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchQue
   const view = await viewOf(at);
   if (!view.ok) return view;
   const { target } = at;
-  const { filter, matches } = matcher;
+  const { anyOf, matches } = matcher;
   const { cursor } = query;
   const found = await search(at.ctx, {
     url: target.searchUrl,
     operation: operation(target, 'search'),
-    filter,
+    anyOf,
     properties: propertyNames(view.value, undefined),
     limit: Math.min(query.pageSize ?? maxSearchPage, maxSearchPage),
     ...(cursor === undefined ? {} : { after: cursor }),

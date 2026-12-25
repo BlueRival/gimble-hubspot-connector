@@ -178,7 +178,8 @@
       "contact": {
         "modifiedSince": "best_effort",
         "searchFields": [
-          "email"
+          "email",
+          "phone"
         ],
         "searchConsistency": "eventual",
         "customFields": true,
