@@ -1,12 +1,22 @@
 # @gimble/hubspot
 
-The HubSpot connector for Gimble. Gimble puts one interface in front of many CRM systems; this package is the only
-code that knows HubSpot's API.
+<img src="https://bluerival.com/oss/gimble/_assets/_mascot/icon_center_300.png" alt="The gimble gibbon" width="180" align="right">
+
+[![Release](https://github.com/BlueRival/gimble-hubspot-connector/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/gimble-hubspot-connector/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/BlueRival/gimble-hubspot-connector/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/gimble-hubspot-connector)
+[![Quality Gate Status](https://sonarqube.us/api/project_badges/measure?project=BlueRival_gimble-hubspot-connector&metric=alert_status)](https://sonarqube.us/summary/new_code?id=BlueRival_gimble-hubspot-connector)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/gimble-hubspot-connector/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/gimble-hubspot-connector)
+[![Socket Badge](https://badge.socket.dev/npm/package/@gimble/hubspot)](https://badge.socket.dev/npm/package/@gimble/hubspot)
+
+**The HubSpot connector of [gimble](https://github.com/BlueRival/gimble), which puts one interface in front of many CRM systems.**
+
+[Documentation](https://bluerival.com/oss/gimble/hubspot) &middot; [Change log](https://github.com/BlueRival/gimble-hubspot-connector/blob/main/CHANGELOG.md)
+
+<br clear="right">
 
 ## Status
 
-In development and not published. It will be published once it passes the connector checks against a HubSpot test
-account.
+An early preview at version 0.0.x: the interface will change. It is tested against a HubSpot test account.
 
 ## Setup
 
@@ -20,8 +30,6 @@ There are two ways to link HubSpot accounts:
 ```sh
 npm install @gimble/server @gimble/hubspot
 ```
-
-The package is not on npm yet (see Status).
 
 ### 2a. Make a service key, for your own account
 
