@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { fail } from '@gimble/server/connector';
+import { describe, expect, it, vi } from 'vitest';
 import { authFor } from '../../src/auth.js';
 import { setupFor } from '../../src/setup.js';
 import { authContext, fakeHttp } from './http.js';
@@ -107,6 +108,17 @@ describe('auth', () => {
         tenants: [{ tenantId: '9', attributes: {} }],
       },
     });
+  });
+
+  it('passes on a refusal by HubSpot, and reads no account after a refused exchange', async () => {
+    const refused = fail('auth_required', 'Refused.');
+    const http = { json: vi.fn(async () => Promise.resolve(refused)), text: async () => Promise.resolve(refused) };
+    const old = { kind: 'oauth', accessToken: 'a', refreshToken: 'refresh-1', attributes: {} } as const;
+    const input = { redirectUri: 'https://a.test/cb', callbackParams: {}, attributes: {} };
+    expect(await oauth().exchange(authContext(http), input)).toEqual(refused);
+    expect(http.json).toHaveBeenCalledTimes(1);
+    expect(await oauth().refresh(authContext(http), old)).toEqual(refused);
+    expect(await oauth().revoke(authContext(http), old)).toEqual(refused);
   });
 
   it('offers no OAuth without the client id', () => {
