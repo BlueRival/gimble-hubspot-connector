@@ -96,7 +96,7 @@ function moving(response: HttpResponse, vendor: ErrorBody): Classification {
  * The record HubSpot names when another one has the value: "Contact already exists. Existing ID: 41" with 409 on a
  * create, and "... 41 already has that value." with 400 on an update (seen on a test account, 2026-12-24).
  */
-const existing = /Existing ID: (\d+)|(\d+) already has that value/;
+const existing = /Existing ID: (\d+)|(?<!\d)(\d+) already has that value/;
 
 /** The failure for a record HubSpot refuses because another one has the same value, if this is that. */
 function duplicated(vendor: ErrorBody): Classification | undefined {

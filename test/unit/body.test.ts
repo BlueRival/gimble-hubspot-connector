@@ -30,6 +30,11 @@ describe('the body of an activity', () => {
     expect(plain('a < b, c <d> e < f > g <!-- x -->')).toBe('a < b, c  e < f > g');
   });
 
+  it('takes no longer for a very long word after a <', () => {
+    const text = `<${'a'.repeat(300_000)}`;
+    expect(plain(text)).toBe(text);
+  });
+
   it('gives the HTML as HubSpot keeps it', () => {
     expect(read('<p>one</p>')).toEqual({ body: 'one', bodyHtml: '<p>one</p>' });
   });

@@ -60,6 +60,11 @@ describe('classify', () => {
     expect(got).toMatchObject({ diagnostic: { code: 'VALIDATION_ERROR', message: 'Vendor text.' } });
   });
 
+  it('takes no longer for a refusal that repeats a very long number', () => {
+    const body = { status: 'error', category: 'VALIDATION_ERROR', message: `Not valid: ${'1'.repeat(300_000)}` };
+    expect(classify(respond(400, body))).toMatchObject({ error: { code: 'validation_failed' } });
+  });
+
   it('retries a ten-second rate limit after the seconds in Retry-After', () => {
     const body = { ...vendorError, errorType: 'RATE_LIMIT', policyName: 'TEN_SECONDLY_ROLLING' };
     expect(classify(respond(429, body, { 'retry-after': '3' }))).toMatchObject({

@@ -24,8 +24,8 @@ function decoded(whole: string, name: string): string {
   return Number.isInteger(code) && code <= lastCharacter ? String.fromCodePoint(code) : whole;
 }
 
-/** A tag from after its `<`: the name with its slash, such as `br` or `/p`, then the rest of it. */
-const tag = /^(\/?[a-z]\w*|!--)[^>]*>/i;
+/** A tag or a comment from after its `<`: the name of a tag with its slash, such as `br` or `/p`, then the rest. */
+const tag = /^(?:(\/?[a-z]\w*)(?!\w)|!--)[^>]*>/i;
 
 /** What is left of the text after a `<`: a new line where the tag ends one, and what follows the tag. */
 function afterTag(part: string): string {
