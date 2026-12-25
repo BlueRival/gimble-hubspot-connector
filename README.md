@@ -200,10 +200,14 @@ one of them, pass the limits of that plan in `limitsOverride`.
   `bodyHtml`, read only, is the HTML as HubSpot gives it. Clean it before you show it on a page. Writing `body` replaces
   the HTML, formatting included.
 - Pipelines: list and get, read only, for deals.
-- Company search: by name or domain. Contact search: by email address. Lead and deal search: by name.
+- Company search: by name or domain. Contact search: by email address, its additional ones
+  included, or by phone number. A phone number is found by all its digits, the country code included when HubSpot has
+  one; a number with an extension and a fax number are not found. Lead and deal search: by name.
 - Two contacts cannot have the same email address. A write that would make them so fails with `duplicate`, and
   `duplicateOf` holds the id of the contact that has it.
-- A contact has one email address, up to three phone numbers (work, mobile and fax, one each) and one address.
+- A contact has one primary email address and any number of others. Each is read with the `kind` `other`, whatever it
+  was written with. A written list replaces all of them. A contact has up to three phone numbers (work, mobile and fax,
+  one each) and one address.
   A contact's company is its primary company. Changing the company of a contact or a deal moves the primary mark: the
   company it had stays linked in HubSpot, without the mark. An update that changes links takes several calls. When one
   fails, part of the change can be done; sending the same update again finishes it. A contact's `birthday`

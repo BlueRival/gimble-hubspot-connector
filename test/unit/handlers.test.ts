@@ -20,7 +20,7 @@ import {
 } from '@gimble/server/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
-import { contacts } from '../../src/contact.js';
+import { contacts, leadContacts } from '../../src/contact.js';
 import { fields } from '../../src/fields.js';
 import { notes } from '../../src/note.js';
 import { authContext, fakeHttp } from './http.js';
@@ -183,7 +183,11 @@ describe('contact search', () => {
       id: '31',
       properties: { firstname: 'Ada', ...(email === undefined ? {} : { email }) },
     });
-    const results = [found('ada@example.com'), found('ADA@Example.com'), found('ada@example.com.au'), found()];
+    const other = {
+      id: '32',
+      properties: { email: 'a@example.com', hs_additional_emails: 'b@example.com;ada@example.com' },
+    };
+    const results = [found('ada@example.com'), found('ADA@Example.com'), found('ada@example.com.au'), found(), other];
     const { http, sent } = fakeHttp([{ results }, { results: [] }]);
     const { search } = contacts;
     const got = await search?.(context(http), SearchQuery.parse({ field: 'email', value: ' Ada@Example.com ' }));
@@ -191,6 +195,9 @@ describe('contact search', () => {
     expect(got?.ok && got.value.items.flatMap(({ emails }) => emails.map(({ address }) => address))).toEqual([
       'ada@example.com',
       'ADA@Example.com',
+      'a@example.com',
+      'b@example.com',
+      'ada@example.com',
     ]);
   });
 
@@ -219,6 +226,36 @@ describe('contact search', () => {
     const got = await contacts.search?.(context(http), SearchQuery.parse({ field: 'phone', value: '(020) 79460958' }));
     expect(JSON.stringify(sent[0]?.body)).toContain('"value":"2079460958"');
     expect(got?.ok && got.value.items).toHaveLength(1);
+  });
+});
+
+describe('contact emails', () => {
+  const empty = ContactUpdate.parse({ emails: [], title: 'Engineer' });
+  const contactId = RemoteId.parse('31');
+
+  it.each([
+    ['a contact', contacts],
+    ['the contact of a lead', leadContacts],
+  ])('of %s are emptied in two writes, because HubSpot wants the additional ones gone first', async (_, handler) => {
+    const { http, sent } = fakeHttp([
+      { id: '31', properties: {} },
+      { id: '31', properties: {} },
+    ]);
+    await handler.update(context(http), contactId, { changes: empty, options: {} });
+    expect(sent.slice(0, 2)).toMatchObject([
+      { method: 'PATCH', operation: 'contact.update', body: { value: { properties: { hs_additional_emails: '' } } } },
+      {
+        method: 'PATCH',
+        operation: 'contact.update',
+        body: { value: { properties: { email: '', jobtitle: 'Engineer' } } },
+      },
+    ]);
+  });
+
+  it('stay as they are when the first of the two writes fails', async () => {
+    const { http, sent } = fakeHttp([{ unexpected: true }]);
+    const got = await contacts.update(context(http), contactId, { changes: empty, options: {} });
+    expect([got.ok, sent.length]).toEqual([false, 1]);
   });
 });
 

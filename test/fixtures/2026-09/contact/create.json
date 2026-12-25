@@ -107,7 +107,8 @@
         "zip": "97477",
         "country": "United States",
         "vip": "true",
-        "date_of_birth": "1990-05-17"
+        "date_of_birth": "1990-05-17",
+        "hs_additional_emails": ""
       }
     }
   }

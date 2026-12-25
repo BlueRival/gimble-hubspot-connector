@@ -39,6 +39,9 @@ const personText = { firstName: 'firstname', lastName: 'lastname', title: 'jobti
 
 const textProperties = { ...personText, ownerId: 'hubspot_owner_id' } as const;
 
+/** The addresses of a contact besides `email`, joined with semicolons (seen on an account on 2026-12-24). */
+export const moreEmails = 'hs_additional_emails';
+
 /** Free text in HubSpot, so it is read only when it holds a date. */
 const birthdayProperty = 'date_of_birth';
 
@@ -46,6 +49,7 @@ const birthdayProperty = 'date_of_birth';
 export const contactUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   email: 'emails',
+  [moreEmails]: 'emails',
   [birthdayProperty]: 'birthday',
   ...Object.fromEntries(Object.values(phoneProperties).map((name) => [name, 'phones'])),
   ...Object.fromEntries(Object.values(addressProperties).map((name) => [name, 'addresses'])),
@@ -54,9 +58,13 @@ export const contactUnified: UnifiedProperties = {
   hs_object_id: 'id',
 };
 
-function emailsOf(properties: Properties): readonly EmailAddress[] {
-  const parsed = EmailAddress.safeParse({ address: text(properties, 'email'), kind: 'other', primary: true });
-  return parsed.success ? [parsed.data] : [];
+/** The addresses of a contact, the primary one first. */
+export function emailsOf(properties: Properties): readonly EmailAddress[] {
+  const others = (properties[moreEmails] ?? '').split(';');
+  return [text(properties, 'email'), ...others].flatMap((address, at) => {
+    const parsed = EmailAddress.safeParse({ address, kind: 'other', primary: at === 0 });
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 function phonesOf(properties: Properties): readonly PhoneNumber[] {
@@ -73,6 +81,7 @@ export type Person = Pick<Contact, 'firstName' | 'lastName' | 'title' | 'emails'
 export const personProperties: readonly string[] = [
   ...Object.values(personText),
   'email',
+  moreEmails,
   ...Object.values(phoneProperties),
   ...Object.values(addressProperties),
 ];
@@ -108,11 +117,17 @@ export function contactOf(record: VendorRecord, view: View, linked: Linked = {})
   });
 }
 
+/**
+ * The primary address and the others. Both properties are always sent: HubSpot can keep the old primary address as an
+ * additional one when only `email` changes.
+ */
 function emailSent(emails: ContactUpdate['emails']): Outcome<Sent> {
   if (emails === undefined) return { ok: true, value: {} };
-  const [first, ...rest] = emails;
-  if (rest.length > 0) return invalid('emails', 'This CRM keeps one email address on a contact. Give at most one.');
-  return { ok: true, value: { email: first?.address ?? '' } };
+  if (emails.some(({ address }) => address.includes(';')))
+    return invalid('emails', 'An email address cannot hold a semicolon. Give each address as an item of its own.');
+  const main = emails.find(({ primary }) => primary) ?? emails[0];
+  const others = emails.filter((email) => email !== main).map(({ address }) => address);
+  return { ok: true, value: { email: main?.address ?? '', [moreEmails]: others.join(';') } };
 }
 
 const onePerKind = 'This CRM keeps one work, one mobile and one fax number on a contact. Give at most one of each.';

@@ -205,7 +205,9 @@ describe('lead handlers', () => {
     ]);
     expect(sent[0]?.body).toEqual({
       kind: 'json',
-      value: { properties: { firstname: 'Ada', lastname: 'Example', email: 'ada@example.com' } },
+      value: {
+        properties: { firstname: 'Ada', lastname: 'Example', email: 'ada@example.com', hs_additional_emails: '' },
+      },
     });
     expect(sent[1]?.body).toEqual({
       kind: 'json',

@@ -103,7 +103,8 @@
         "state": "",
         "zip": "",
         "country": "United States",
-        "lastname": "Example"
+        "lastname": "Example",
+        "hs_additional_emails": ""
       }
     }
   }

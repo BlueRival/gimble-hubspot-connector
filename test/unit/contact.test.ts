@@ -90,6 +90,15 @@ describe('contactOf', () => {
   it('leaves out an email too short to be one', () => {
     expect(contactOf(record({ email: 'a@' }), view).emails).toEqual([]);
   });
+
+  it('reads the additional addresses after the primary one', () => {
+    const properties = { email: 'ada@example.com', hs_additional_emails: 'a@example.com;b@example.com' };
+    expect(contactOf(record(properties), view).emails).toEqual([
+      { address: 'ada@example.com', kind: 'other', primary: true },
+      { address: 'a@example.com', kind: 'other', primary: false },
+      { address: 'b@example.com', kind: 'other', primary: false },
+    ]);
+  });
 });
 
 describe('contactProperties', () => {
@@ -105,7 +114,13 @@ describe('contactProperties', () => {
     );
     expect(sent).toEqual({
       ok: true,
-      value: { firstname: 'Ada', jobtitle: 'Engineer', email: 'ada@example.com', vip: 'true' },
+      value: {
+        firstname: 'Ada',
+        jobtitle: 'Engineer',
+        email: 'ada@example.com',
+        hs_additional_emails: '',
+        vip: 'true',
+      },
     });
   });
 
@@ -114,11 +129,26 @@ describe('contactProperties', () => {
     expect(sent).toEqual({ ok: true, value: { phone: '', mobilephone: '+1 555 0101', fax: '' } });
   });
 
+  it.each([
+    { primaryAt: 1, email: 'b@example.com', others: 'a@example.com;c@example.com' },
+    { primaryAt: -1, email: 'a@example.com', others: 'b@example.com;c@example.com' },
+  ])('sends the primary address, else the first, and the others: $email', ({ primaryAt, email, others }) => {
+    const emails = ['a', 'b', 'c'].map((name, at) => ({
+      address: `${name}@example.com`,
+      kind: 'work',
+      primary: at === primaryAt,
+    }));
+    expect(contactProperties(write({ emails }), view)).toEqual({
+      ok: true,
+      value: { email, hs_additional_emails: others },
+    });
+  });
+
   it('empties the email and the address when the lists are empty', () => {
     const sent = contactProperties(write({ emails: [], addresses: [] }), view);
     expect(sent).toEqual({
       ok: true,
-      value: { email: '', address: '', city: '', state: '', zip: '', country: '' },
+      value: { email: '', hs_additional_emails: '', address: '', city: '', state: '', zip: '', country: '' },
     });
   });
 
@@ -133,7 +163,7 @@ describe('contactProperties', () => {
     const email = (address: string) => ({ address, kind: 'work', primary: false });
     const phone = (kind: string) => ({ number: '+1 555 0100', kind, primary: false });
     const cases = [
-      { emails: [email('a@example.com'), email('b@example.com')] },
+      { emails: [email('a@example.com'), email('b@example.com;c@example.com')] },
       { phones: [phone('mobile'), phone('mobile')] },
       { phones: [phone('home')] },
     ];
