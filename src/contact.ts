@@ -44,6 +44,7 @@ const contact = {
   objectType: 'contact',
   path: 'contacts',
   modifiedProperty: 'lastmodifieddate',
+  merges: true,
   read: contactOf,
   properties: contactProperties,
 } as const;

@@ -39,6 +39,7 @@ const base = objectHandler<Company, CompanyCreate, CompanyUpdate, string | undef
   objectType: 'company',
   path: 'companies',
   modifiedProperty: 'hs_lastmodifieddate',
+  merges: true,
   read: (record, view, parentId) => companyOf(record, view, parentId),
   // The property that shows the parent is HubSpot's own: the parent is changed through its association.
   properties: (changes, view, clear) =>

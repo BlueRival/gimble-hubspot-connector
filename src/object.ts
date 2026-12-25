@@ -11,7 +11,7 @@ import type { CallContext, HttpBody, HttpRequest, ObjectHandler, Outcome } from 
 import { objectsUrl } from './api.js';
 import { queueKey, queueOwned } from './map/queue.js';
 import { classify } from './classify.js';
-import { deletedPage } from './deleted.js';
+import { type Deleted, deletedPage } from './deleted.js';
 import type { Linked, Links } from './links.js';
 import type { Created, Sent, View } from './map/record.js';
 import { relinked, type Relinks } from './relink.js';
@@ -44,6 +44,8 @@ export interface ObjectSpec<R, U, L = Linked> {
   readonly created?: (changes: U, now: number) => Outcome<Created<L>>;
   /** The changes to its links an update asks for. Absent for an object whose links an update does not change. */
   readonly relinks?: Relinks<U>;
+  /** Whether HubSpot can merge two records of this object. */
+  readonly merges?: boolean;
   /** The search for a query. Absent for an object that cannot be searched. */
   readonly matcherOf?: (query: SearchQuery) => Matcher;
 }
@@ -203,7 +205,7 @@ async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchQue
   const found = await search(at.ctx, {
     url: target.searchUrl,
     operation: operation(target, 'search'),
-    anyOf,
+    groups: anyOf.map((filter) => [filter]),
     properties: propertyNames(view.value, undefined),
     limit: Math.min(query.pageSize ?? maxSearchPage, maxSearchPage),
     ...(cursor === undefined ? {} : { after: cursor }),
@@ -256,6 +258,14 @@ async function remove<R, U, L>({ ctx, target }: At<R, U, L>, id: string): Promis
   return done.ok ? { ok: true, value: undefined } : done;
 }
 
+/** Where the deleted records of an object are read, and the merged ones when it has them. */
+function deletedOf<R, U, L>(target: Target<R, U, L>): Deleted {
+  const { url, searchUrl, modifiedProperty } = target;
+  const archived = { url, operation: operation(target, 'list_deleted') };
+  if (target.merges !== true) return archived;
+  return { ...archived, merged: { url: searchUrl, operation: operation(target, 'search'), modifiedProperty } };
+}
+
 /** The search handler of an object that can be searched. */
 function searchOf<R, C extends U, U, L>(target: Target<R, U, L>): Pick<ObjectHandler<R, C, U>, 'search'> {
   const { matcherOf } = target;
@@ -279,6 +289,6 @@ export function objectHandler<R, C extends U, U, L = Linked>(spec: ObjectSpec<R,
     create: (ctx, changes) => create(at(ctx), changes),
     update: (ctx, id, { changes, options }) => update(at(ctx), id, { changes, clear: options.clear ?? [] }),
     delete: (ctx, id) => remove(at(ctx), id),
-    listDeleted: (ctx, query) => deletedPage(ctx, { url, operation: operation(target, 'list_deleted') }, query),
+    listDeleted: (ctx, query) => deletedPage(ctx, deletedOf(target), query),
   };
 }

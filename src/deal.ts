@@ -62,6 +62,7 @@ const spec: ObjectSpec<Deal, DealUpdate, DealLinks> = {
   objectType: 'deal',
   path: 'deals',
   modifiedProperty: 'hs_lastmodifieddate',
+  merges: true,
   links: dealLinks,
   read: dealOf,
   properties: dealProperties,

@@ -13,13 +13,14 @@ const maxResults = 10_000;
 
 export type Filter =
   | { readonly propertyName: string; readonly operator: 'EQ' | 'GTE'; readonly value: string }
-  | { readonly propertyName: string; readonly operator: 'IN'; readonly values: readonly string[] };
+  | { readonly propertyName: string; readonly operator: 'IN'; readonly values: readonly string[] }
+  | { readonly propertyName: string; readonly operator: 'HAS_PROPERTY' };
 
 export interface Search {
   readonly url: string;
   readonly operation: string;
-  /** A record is found when it passes one of these. HubSpot takes five at most. */
-  readonly anyOf: readonly Filter[];
+  /** A record is found when it passes every filter of one group. HubSpot takes five groups at most. */
+  readonly groups: readonly (readonly Filter[])[];
   readonly properties: readonly string[];
   readonly limit: number;
   readonly after?: string;
@@ -34,9 +35,9 @@ export interface Found {
 
 /** Sends one search to `url` and returns its records and where the next page starts. */
 export async function search(ctx: CallContext, query: Search): Promise<Outcome<Found>> {
-  const { url, operation, anyOf, properties, limit, after, ascendingBy } = query;
+  const { url, operation, groups, properties, limit, after, ascendingBy } = query;
   const body = {
-    filterGroups: anyOf.map((filter) => ({ filters: [filter] })),
+    filterGroups: groups.map((filters) => ({ filters })),
     ...(ascendingBy === undefined ? {} : { sorts: [{ propertyName: ascendingBy, direction: 'ASCENDING' }] }),
     properties,
     limit,
@@ -66,6 +67,8 @@ export interface Sync {
   readonly modifiedProperty: string;
   readonly properties: readonly string[];
   readonly limit: number;
+  /** What a record must pass besides the time of its change. */
+  readonly only?: Filter;
 }
 
 /** Where a sync starts: from the instant asked for, or from the cursor a page before returned. */
@@ -94,9 +97,14 @@ export async function syncPage(
   const position = positionOf(where.modifiedSince, where.cursor);
   if (!position.ok) return position;
   const { since, after } = position.value;
-  const { modifiedProperty, ...rest } = sync;
+  const { modifiedProperty, only, ...rest } = sync;
   const filter = { propertyName: modifiedProperty, operator: 'GTE', value: since } as const;
-  const query = { ...rest, anyOf: [filter], ascendingBy: modifiedProperty, ...(after === undefined ? {} : { after }) };
+  const query = {
+    ...rest,
+    groups: [only === undefined ? [filter] : [filter, only]],
+    ascendingBy: modifiedProperty,
+    ...(after === undefined ? {} : { after }),
+  };
   const found = await search(ctx, query);
   if (!found.ok) return found;
   const next = nextPosition(position.value, found.value, sync.limit);
