@@ -28,7 +28,7 @@ export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUp
 /**
  * What emails support. An email links only to contacts, companies and deals. Its time is
  * required, because `hs_timestamp` is. The sender and recipients are written together as the email's headers, so
- * they are given when the email is logged. The recipients are not read back.
+ * they are given when the email is logged.
  */
 export const emailFeatures: FeatureOf<'email'> = {
   modifiedSince: 'best_effort',
@@ -46,8 +46,8 @@ export const emailFeatures: FeatureOf<'email'> = {
     // HubSpot requires it.
     direction: { ...readWrite, clearable: false },
     from: createOnly,
-    to: { ...createOnly, readable: false },
-    cc: { ...createOnly, readable: false },
+    to: createOnly,
+    cc: createOnly,
     links: { readable: true, writable: 'always', requiredOnCreate: true, clearable: false },
   },
 };

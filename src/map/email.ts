@@ -34,16 +34,15 @@ const directions = { inbound: 'INCOMING_EMAIL', outbound: 'EMAIL' } as const;
 
 /**
  * The email properties that back unified fields, by property name. The headers are written for the sender and the
- * recipients, and HubSpot fills its read-only sender and recipient properties from them. They are named here as the
- * sender's, because the sender is the one field also read from a read-only property, and a field backed only by
- * read-only properties cannot be written. The recipients are not read, so HubSpot's recipient property is a custom
- * field.
+ * recipients, and HubSpot fills its sender and recipient properties from them.
  */
 export const emailUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   hs_timestamp: 'at',
   hs_email_direction: 'direction',
   hs_email_from_email: 'from',
+  hs_email_to_email: 'to',
+  hs_email_cc_email: 'cc',
   hs_email_headers: 'from',
   hs_createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
@@ -69,10 +68,10 @@ function directionOf(value: string | undefined) {
   return Object.entries(directions).find(([, name]) => name === value)?.[0];
 }
 
-/**
- * The unified logged email of a HubSpot email, with the records it links to. The recipients are not read: how HubSpot
- * lists several of them is not documented, and it keeps no copied recipients apart from the headers.
- */
+/** The addresses of a recipient property, which joins them with semicolons (seen in an account on 2026-12-24). */
+const recipientsOf = (joined: string | undefined) => (joined ?? '').split(';').filter((address) => address !== '');
+
+/** The unified logged email of a HubSpot email, with the records it links to. */
 export function emailOf(record: VendorRecord, view: View, links: readonly Link[] = []): LoggedEmail {
   const { properties } = record;
   return LoggedEmail.parse({
@@ -81,8 +80,8 @@ export function emailOf(record: VendorRecord, view: View, links: readonly Link[]
     ...entry('at', instant(text(properties, 'hs_timestamp'))),
     ...entry('direction', directionOf(text(properties, 'hs_email_direction'))),
     ...entry('from', text(properties, 'hs_email_from_email')),
-    to: [],
-    cc: [],
+    to: recipientsOf(text(properties, 'hs_email_to_email')),
+    cc: recipientsOf(text(properties, 'hs_email_cc_email')),
     links,
   });
 }

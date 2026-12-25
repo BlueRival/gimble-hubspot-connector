@@ -909,13 +909,13 @@
             "clearable": false
           },
           "to": {
-            "readable": false,
+            "readable": true,
             "writable": "create_only",
             "requiredOnCreate": false,
             "clearable": false
           },
           "cc": {
-            "readable": false,
+            "readable": true,
             "writable": "create_only",
             "requiredOnCreate": false,
             "clearable": false

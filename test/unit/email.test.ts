@@ -25,7 +25,7 @@ const record = (properties: Record<string, string | null>) => ({
 const at = '2026-02-01T09:00:00.000Z';
 
 describe('emailOf', () => {
-  it('maps every field it reads, the custom fields and the links, with no recipients', () => {
+  it('maps every field it reads, the recipients, the custom fields and the links', () => {
     const links = [{ objectType: 'contact', id: '31' }] as const;
     const email = emailOf(
       record({
@@ -36,7 +36,8 @@ describe('emailOf', () => {
         hs_timestamp: at,
         hs_email_direction: 'EMAIL',
         hs_email_from_email: 'rep@example.com',
-        hs_email_to_email: 'buyer@example.com',
+        hs_email_to_email: 'buyer@example.com;team@example.com',
+        hs_email_cc_email: 'boss@example.com',
         region: 'North',
       }),
       view,
@@ -53,8 +54,8 @@ describe('emailOf', () => {
       at,
       direction: 'outbound',
       from: 'rep@example.com',
-      to: [],
-      cc: [],
+      to: ['buyer@example.com', 'team@example.com'],
+      cc: ['boss@example.com'],
       customFields: { region: { type: 'text', value: 'North' } },
       links,
     });
@@ -64,6 +65,11 @@ describe('emailOf', () => {
     const reply = emailOf(record({ hs_timestamp: at, hs_email_direction: 'INCOMING_EMAIL' }), view);
     const forwarded = emailOf(record({ hs_timestamp: at, hs_email_direction: 'FORWARDED_EMAIL' }), view);
     expect([reply.direction, 'direction' in forwarded]).toEqual(['inbound', false]);
+  });
+
+  it('reads an email without recipients as one with none', () => {
+    const { to, cc } = emailOf(record({ hs_timestamp: at, hs_email_to_email: '', hs_email_cc_email: null }), view);
+    expect([to, cc]).toEqual([[], []]);
   });
 });
 

@@ -381,7 +381,8 @@
       "type": "text",
       "custom": false,
       "required": false,
-      "readOnly": true
+      "readOnly": false,
+      "unifiedField": "to"
     },
     {
       "objectType": "email",

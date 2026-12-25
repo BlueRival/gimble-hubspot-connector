@@ -67,11 +67,14 @@ function optionsOf(property: Property, type: FieldType) {
   return { options };
 }
 
-/** The properties HubSpot works out from an association. They are written by changing the association. */
-const fromAssociations: ReadonlySet<string> = new Set(['hs_parent_company_id']);
+/**
+ * The properties HubSpot works out from what the connector writes elsewhere: the parent of a company from an
+ * association, and the recipients of an email from its headers.
+ */
+const workedOut: ReadonlySet<string> = new Set(['hs_parent_company_id', 'hs_email_to_email', 'hs_email_cc_email']);
 
 const isReadOnly = ({ name, modificationMetadata, calculated }: Property) =>
-  !fromAssociations.has(name) && (modificationMetadata?.readOnlyValue === true || calculated === true);
+  !workedOut.has(name) && (modificationMetadata?.readOnlyValue === true || calculated === true);
 
 /** The field definition of one property. */
 export function definitionOf(objectType: ObjectType, property: Property, unified: UnifiedProperties): FieldDefinition {
