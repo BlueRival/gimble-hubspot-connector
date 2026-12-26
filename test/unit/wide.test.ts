@@ -55,11 +55,12 @@ describe('an account with more fields than an address can name', () => {
 
   it('passes on a refusal of the batch', async () => {
     const refused = fail('unavailable', 'Down.');
-    const { http } = fakeHttp([{ results: [bare('1')] }]);
+    const { http } = fakeHttp([{ results: [bare('1')] }, bare('1')]);
     const half: HttpClient = {
       ...http,
       json: async (request, ...rest) => (request.method === 'POST' ? refused : http.json(request, ...rest)),
     };
     expect(await companies.list(at(half), everything)).toEqual(refused);
+    expect(await companies.get(at(half), RemoteId.parse('1'), {})).toEqual(refused);
   });
 });
