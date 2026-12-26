@@ -142,12 +142,18 @@ To receive changes, see [Changes](#changes).
 `npm run test:live` runs the connector checks against a real HubSpot account. It is never part of
 `npm test` or CI. It reads these environment variables:
 
-| Variable               | What it holds                                                                                                                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GIMBLE_HUBSPOT_TOKEN` | Required: a service key of a HubSpot test account, or the access token of a private app, with the scopes listed under Scopes. Without it the run stops before sending any request. |
-| `GIMBLE_LIVE_SEED`     | Optional: the number that picks the test data. Each run logs the seed it used, so a failing run can be repeated.                                                                   |
-| `GIMBLE_LIVE_PROFILE`  | Optional: `hard` writes names with quotes and accents and empties every field that can be emptied.                                                                                 |
-| `GIMBLE_LIVE_RECORD`   | Optional: `1` saves every call of the run under `test/fixtures/`, with the token and the account id replaced, for `npm test` to replay.                                            |
+| Variable                       | What it holds                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GIMBLE_HUBSPOT_TOKEN`         | A service key of a HubSpot test account, or the access token of a private app, with the scopes listed under Scopes. Needed when no app is given. |
+| `GIMBLE_HUBSPOT_CLIENT_ID`     | The client id of your app. With it and the secret, the run signs in through the app.                                                             |
+| `GIMBLE_HUBSPOT_CLIENT_SECRET` | The client secret of the same app.                                                                                                               |
+| `GIMBLE_LIVE_SEED`             | Optional: the number that picks the test data. Each run logs the seed it used, so a failing run can be repeated.                                 |
+| `GIMBLE_LIVE_PROFILE`          | Optional: `hard` writes names with quotes and accents and empties every field that can be emptied.                                               |
+| `GIMBLE_LIVE_RECORD`           | Optional: `1` saves every call of the run under `test/fixtures/`, with the token and the account id replaced, for `npm test` to replay.          |
+
+With an app, register `http://localhost:8765/callback` as its return address. The first run logs an address to open in
+your browser, where you sign in to the test account. The run keeps the connection in `.env.connection`, which git ignores,
+and later runs use it without a sign-in. That file holds the credentials of the account. Delete it to sign in again.
 
 The run creates records in the account and deletes them at the end.
 
