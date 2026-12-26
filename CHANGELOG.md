@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.4 - 2026-12-26
+
+- Fixed: the README gives a command for the live tests that works. `npm run test:live` takes no package name anymore.
+
 ## 0.0.3 - 2026-12-25
 
 - Internal: the check of the source maps checks this package.
