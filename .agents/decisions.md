@@ -11,6 +11,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `api.hubspot.com/oauth/2026-09/token` (form body). Access tokens last 30 minutes. The vendor says a `401` is not a
     reliable sign of expiry, so core's refresh before expiry is the main path and the `401` retry is the fallback.
     `pkce: false` (not documented). `refreshTokenRotation: 'unknown'`: keep whatever refresh token comes back.
+    A renewal gave the same refresh token back (seen on 2026-12-26); the docs do not promise it.
     Revoke endpoint exists.
   - `api_key` for a private app's static token or a service key: the host connecting its own account.
     `verifyApiKey` calls the account details endpoint.
@@ -224,7 +225,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Errors: `{ status, message, category, errors[] }`. `429` with `policyName` `DAILY` is `quota_exhausted`, otherwise
   `rate_limited`. `423 Locked` retries after 2 seconds. `477` (account moving data centers) is `unavailable` with its
   `Retry-After`. `403` with missing scopes is `permission_denied`.
-- Unsettled: refresh token lifetime and rotation; PKCE; which pipeline is the default one when none has the id
+- Unsettled: refresh token lifetime; PKCE; which pipeline is the default one when none has the id
   `default`; how long archived records are listed; the URL length limit when every
   property is requested (fall back to batch read if it is too short); the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
   status; which owner fields hold a queue's name; how a converted lead can be told apart.
