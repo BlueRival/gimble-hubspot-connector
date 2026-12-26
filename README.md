@@ -58,9 +58,14 @@ From HubSpot: [Create a new app using the CLI](https://developers.hubspot.com/do
     "oauth",
     "crm.objects.companies.read",
     "crm.objects.companies.write",
+    "crm.objects.contacts.read",
+    "crm.objects.contacts.write",
+    "crm.objects.deals.read",
+    "crm.objects.deals.write",
     "crm.objects.owners.read",
     "sales-email-read"
-  ]
+  ],
+  "optionalScopes": ["crm.objects.leads.read", "crm.objects.leads.write"]
 }
 ```
 
@@ -72,13 +77,21 @@ From HubSpot: [Create a new app using the CLI](https://developers.hubspot.com/do
 The connector asks for these by default:
 
 - `oauth`: the account's details.
-- `crm.objects.companies.read` and `crm.objects.companies.write`: companies, contacts, leads, deals,
-  pipelines, notes, tasks, calls and meetings, and the links between them.
+- `crm.objects.companies.read` and `crm.objects.companies.write`: companies, notes, tasks, calls and meetings.
+- `crm.objects.contacts.read` and `crm.objects.contacts.write`: contacts.
+- `crm.objects.deals.read` and `crm.objects.deals.write`: deals and pipelines.
 - `crm.objects.owners.read`: users. HubSpot has no way to write owners. To change who owns a record, write its `ownerId`.
 - `sales-email-read`: emails. HubSpot refuses the fields and the list of emails without it, and `capabilities()` then has no
   emails.
+- `crm.objects.leads.read` and `crm.objects.leads.write`, as optional scopes: leads. Only accounts with Sales Hub
+  Professional or Enterprise have them. Any other account connects without them, and `capabilities()` then has no leads.
 
-If your app has other scopes, pass the same list in the connector's `scopes` option.
+If your app has other scopes, pass the same list in the connector's `scopes` option. The connector then asks for exactly
+those. An app needs the scopes for companies, contacts and deals: without one of them the connection cannot be used.
+
+When you add scopes to an app that is installed already, each customer signs in again. HubSpot offers them an added
+optional scope only after an admin of their account allows it: **Connected Apps**, **Approved apps**, **Manage access**,
+**Data Permissions**.
 
 ### 3. Options
 
@@ -172,7 +185,7 @@ one of them, pass the limits of that plan in `limitsOverride`.
   read-only custom field `owner_queue`, whose options are the account's queues.
 - Notes: list, list by time of change, list deleted, get, create, update and delete. A note links to contacts,
   companies, deals and leads. Writing `links` in an update makes them exactly the ones given. It is placed on the timeline at the time it is created. Some
-  HubSpot plans have no leads: there `capabilities()` allows no links to leads (`maxLinks.lead` is 0), and links to
+  HubSpot plans have no leads: there `capabilities()` has no leads and allows no links to them (`maxLinks.lead` is 0), and links to
   leads are left out of what is read.
 - Tasks: the same operations as notes, with the same links. A task's `due` is a moment (`kind: 'instant'`), and is
   required on create; a due date without a time is refused. `taskStatus` is HubSpot's task status, and `done` is true

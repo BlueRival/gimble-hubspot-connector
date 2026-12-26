@@ -14,10 +14,13 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     Revoke endpoint exists.
   - `api_key` for a private app's static token or a service key: the host connecting its own account.
     `verifyApiKey` calls the account details endpoint.
-  - Default scopes: `oauth`, `crm.objects.companies.read`, `crm.objects.companies.write`, `crm.objects.owners.read`,
-    `sales-email-read`. Each endpoint's reference lists the scopes it accepts, any one of them enough. The companies scopes are accepted by
-    the company, contact, deal, lead, note, task, call, meeting and association endpoints; the owners endpoints accept
-    only the owners scope among those an app would hold. Emails, their properties included, need `sales-email-read`: a
+  - Default scopes: `oauth`, read and write of `crm.objects.companies`, `crm.objects.contacts` and `crm.objects.deals`,
+    `crm.objects.owners.read`, `sales-email-read`, and read and write of `crm.objects.leads` as optional scopes. The reference
+    lists the companies scopes as enough for contacts, deals and leads, and with a service key they are. The token of an
+    app that had only them got 403 for the records and properties of contacts, deals and leads and for the deal
+    pipelines, and 200 for companies, notes, tasks, calls and meetings (settled 2026-12-26). HubSpot refuses the
+    installation in an account that lacks a required scope and drops an optional one, and only Sales Hub Professional and
+    Enterprise have leads. The owners endpoints accept only the owners scope among those an app would hold. Emails, their properties included, need `sales-email-read`: a
     key without it got 403 for both, and 200 for every other object (settled 2026-12-23). A new object adds its scope here only when none of these is
     accepted.
 - Tenancy: `one_per_grant`. `tenant.tenantId` is `portalId` from account details, read after every sign-in, so both
@@ -74,8 +77,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     lead's contact has that owner (settled 2026-12-24). A lead made without an owner gets that of its contact some
     seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName`, `website` and the
     conversion fields are not readable; `converted` reads as false. `convert` is not declared (no documented
-    conversion). The companies scopes cover leads: the lead reference pages list them as alternatives to the leads
-    scopes.
+    conversion). An app needs the leads scopes (see Default scopes).
   - deal: `deals`. `dealname` is `name`, `amount` is `amount`, `pipeline` and `dealstage` are `pipelineId` and `stageId`,
     `hubspot_owner_id` is `ownerId`. `companyId` is the primary company (type id 5) and `contactIds` every contact (type
     id 3), read from associations. `closedate` is a moment:
@@ -94,8 +96,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     has the probability of its stage, whatever is written (16 of 16), so that is what is sent. HubSpot also
     replaces a probability of 0 that comes with the move of a lost deal, when the deal had another one before, so that 0
     is sent in a second write. `source`
-    is not declared. Search is by name, `dealname` `EQ`. The deal pages
-    list the companies scopes as alternatives to the deals scopes.
+    is not declared. Search is by name, `dealname` `EQ`.
   - Links in an update (`relink.ts`): the fields are written first, or the record is read when there are none, so a
     missing record is `not_found` before any link changes. Then the associations of the record are read and changed, and
     the record is read again. For links to many (a deal's contacts, an activity's `links`) the missing ones are made
@@ -113,7 +114,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `at`, a meeting, where it is the start, and an email, where it is the email's `at`, and returns the links it sent
     without reading them back. Links are read with one batch association read per linked object, all pages, in paths
     that use object type ids (`0-1` contacts, `0-2` companies, `0-3` deals, `0-136` leads). Leads exist only on some
-    plans, so `narrow` asks for one lead: when HubSpot refuses, `maxLinks.lead` is 0 on notes, tasks, calls and
+    plans, so `narrow` asks for one lead: when HubSpot refuses, the connection has no leads, and `maxLinks.lead` is 0 on notes, tasks, calls and
     meetings. A read of the links to leads that is refused for a missing permission counts as no links. `narrow` also asks for one email: a key without
     `sales-email-read` gets 403, and the connection then has no emails. No engagement
     has a search field, so none has `search`.
@@ -226,7 +227,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Unsettled: refresh token lifetime and rotation; PKCE; which pipeline is the default one when none has the id
   `default`; how long archived records are listed; the URL length limit when every
   property is requested (fall back to batch read if it is too short); the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
-  status; which owner fields hold a queue's name; how a converted lead can be told apart; whether the companies scopes are enough for every lead endpoint in practice.
+  status; which owner fields hold a queue's name; how a converted lead can be told apart.
 
 - Changes: proof `app`, with version 3 of the request signature and `clientSecret`; without it the connector reports no
   changes. The operator subscribes once in the app's webhook settings, so `watch` sends nothing. Both the classic events

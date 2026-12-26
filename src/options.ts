@@ -20,14 +20,26 @@ export const Options = z
 export type Options = z.infer<typeof Options>;
 
 /**
- * The scopes the supported operations need. `oauth` reads the account details. The companies scopes cover companies,
- * contacts, notes, tasks, calls, meetings and their associations, whose endpoints all accept them. Users are owners,
- * which need `crm.objects.owners.read`. Emails need `sales-email-read` (settled by a call on 2026-12-23).
+ * The scopes the supported operations need. `oauth` reads the account details. The companies scopes also cover notes,
+ * tasks, calls and meetings. Contacts and deals need their own: without them HubSpot refuses the token of an app,
+ * though not a service key (settled by calls on 2026-12-26). Users are owners, which need `crm.objects.owners.read`.
+ * Emails need `sales-email-read` (settled by a call on 2026-12-23).
  */
 export const defaultScopes = [
   'oauth',
   'crm.objects.companies.read',
   'crm.objects.companies.write',
+  'crm.objects.contacts.read',
+  'crm.objects.contacts.write',
+  'crm.objects.deals.read',
+  'crm.objects.deals.write',
   'crm.objects.owners.read',
   'sales-email-read',
 ] as const;
+
+/**
+ * Leads exist only on some plans. HubSpot refuses the installation in an account that lacks a required scope, and
+ * drops an optional one. From:
+ * https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes
+ */
+export const optionalScopes = ['crm.objects.leads.read', 'crm.objects.leads.write'] as const;

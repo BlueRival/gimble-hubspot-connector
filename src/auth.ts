@@ -15,10 +15,11 @@ import {
 } from '@gimble/server/connector';
 import { ACCOUNT_URL, AUTHORIZE_URL, REVOKE_URL, TOKEN_URL } from './api.js';
 import { classify } from './classify.js';
-import { defaultScopes, type Options } from './options.js';
+import { defaultScopes, type Options, optionalScopes } from './options.js';
 import { Account, Token } from './vendor/auth.js';
 
-type Client = Readonly<{ clientId: string; clientSecret: string; scopes: readonly string[] }>;
+type Scopes = Readonly<{ scope: string; optional_scope?: string }>;
+type Client = Readonly<{ clientId: string; clientSecret: string; scopes: Scopes }>;
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
@@ -83,7 +84,7 @@ function oauth(client: Client): Omit<ConnectorAuth, 'apply'> {
   const secrets = { client_id: client.clientId, client_secret: client.clientSecret };
   return {
     authorizationUrl: ({ redirectUri, state }) => {
-      const query = { client_id: client.clientId, redirect_uri: redirectUri, scope: client.scopes.join(' '), state };
+      const query = { client_id: client.clientId, redirect_uri: redirectUri, ...client.scopes, state };
       return `${AUTHORIZE_URL}?${new URLSearchParams(query).toString()}`;
     },
     exchange: async (ctx, { redirectUri, callbackParams }) => {
@@ -107,6 +108,12 @@ function oauth(client: Client): Omit<ConnectorAuth, 'apply'> {
   };
 }
 
+/** The scopes of the sign-in address: those of the options and no others, or the default ones. */
+const scopesFor = ({ scopes }: Options): Scopes =>
+  scopes === undefined
+    ? { scope: defaultScopes.join(' '), optional_scope: optionalScopes.join(' ') }
+    : { scope: scopes.join(' ') };
+
 /**
  * The auth functions for the options: OAuth when the app's client id is given, otherwise a service key or a private
  * app's token.
@@ -114,7 +121,7 @@ function oauth(client: Client): Omit<ConnectorAuth, 'apply'> {
 export function authFor(options: Options): ConnectorAuth {
   const verifyApiKey: ConnectorAuth['verifyApiKey'] = (ctx, { apiKey }) =>
     account(ctx, apiKey, Credentials.parse({ kind: 'api_key', apiKey, attributes: {} }));
-  const { clientId, clientSecret, scopes = defaultScopes } = options;
+  const { clientId, clientSecret } = options;
   if (clientId === undefined || clientSecret === undefined) return { apply, verifyApiKey };
-  return { apply, verifyApiKey, ...oauth({ clientId, clientSecret, scopes }) };
+  return { apply, verifyApiKey, ...oauth({ clientId, clientSecret, scopes: scopesFor(options) }) };
 }
