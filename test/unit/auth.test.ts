@@ -29,9 +29,23 @@ describe('auth', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: 'client-1',
       redirect_uri: 'https://a.test/cb',
-      scope: 'oauth crm.objects.companies.read crm.objects.companies.write crm.objects.owners.read sales-email-read',
+      scope:
+        'oauth crm.objects.companies.read crm.objects.companies.write crm.objects.contacts.read ' +
+        'crm.objects.contacts.write crm.objects.deals.read crm.objects.deals.write crm.objects.owners.read ' +
+        'sales-email-read',
+      optional_scope: 'crm.objects.leads.read crm.objects.leads.write',
       state: 's1',
     });
+  });
+
+  it('asks for the scopes of the options and no others', () => {
+    const auth = authFor({ ...client, scopes: ['oauth', 'crm.objects.companies.read'] });
+    const input = { redirectUri: 'https://a.test/cb', state: 's1', attributes: {} };
+    const { searchParams } = new URL(auth.authorizationUrl?.(input) ?? '');
+    expect([searchParams.get('scope'), searchParams.has('optional_scope')]).toEqual([
+      'oauth crm.objects.companies.read',
+      false,
+    ]);
   });
 
   it('exchanges the code, then reads the account for the tenant', async () => {

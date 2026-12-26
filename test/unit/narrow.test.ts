@@ -37,11 +37,12 @@ describe('narrow', () => {
   });
 
   it.each(['permission_denied', 'not_found', 'validation_failed', 'rejected'] as const)(
-    'allows no lead links when the CRM answers a request for leads with %s, and changes nothing else',
+    'leaves out leads and the links to them when the CRM answers a request for leads with %s, and nothing else',
     async (code) => {
       const got = await narrow(callContext(refusing('leads', code)), features);
       expect(most(got)).toEqual([0, 0, 0, 0]);
-      expect(got).toMatchObject({ ok: true, value: { lead: features.lead, email: features.email } });
+      const { lead: _, ...others } = features;
+      expect(got.ok && Object.keys(got.value).toSorted()).toEqual(Object.keys(others).toSorted());
     },
   );
 
