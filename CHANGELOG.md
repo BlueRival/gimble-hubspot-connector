@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.8 - 2026-12-26
+
+- Internal: notes on how HubSpot renews a sign-in.
+
 ## 0.0.7 - 2026-12-26
 
 - Fixed: a customer who signs in through your app can use contacts, deals and leads. Add these scopes to your app: `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write`, and as optional scopes `crm.objects.leads.read` and `crm.objects.leads.write`. Then customers sign in again.
