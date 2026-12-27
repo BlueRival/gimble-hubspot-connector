@@ -18,7 +18,9 @@
           "hs_lastmodifieddate": "2026-02-03T04:05:06.000Z",
           "hs_object_id": "801",
           "hubspot_owner_id": "77",
-          "hs_lead_source": "DIRECT_TRAFFIC"
+          "hs_lead_source": "DIRECT_TRAFFIC",
+          "hs_pipeline_stage_category_v2": "QUALIFIED",
+          "hs_pipeline_stage_category_last_updated_at": "2026-02-03T04:05:06.000Z"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",

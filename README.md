@@ -218,7 +218,8 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   Create makes the contact, then the lead named after it; if the lead is refused, the error's `partial` names the
   contact that was made. `leadStatus` is HubSpot's lead label. A lead's
   `ownerId` is written when the lead is created and not after, because HubSpot drops a later change. `source` is set by
-  HubSpot. A lead's conversion is not read, and `converted` reads as false.
+  HubSpot. `converted` is true while the lead's stage is in HubSpot's category Qualified, and `convertedAt` is the time it
+  got there. HubSpot updates both some seconds after the stage changes. It does not say which records a lead became.
 - Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `companyId` is the
   deal's primary company and `contactIds` are all its contacts; writing
   `contactIds` in an update makes them exactly the ones given. HubSpot keeps the

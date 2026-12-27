@@ -346,13 +346,13 @@
             "clearable": false
           },
           "converted": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
           },
           "convertedAt": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
