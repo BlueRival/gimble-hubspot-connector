@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.14 - 2026-12-27
+
+- Fixed: a custom rich text property is read and written as plain text, not as HTML.
+
 ## 0.0.13 - 2026-12-27
 
 - Fixed: `converted` and `convertedAt` of leads are read.
