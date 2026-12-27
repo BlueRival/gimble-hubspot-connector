@@ -33,6 +33,7 @@ function enumType(property: Property): FieldType {
 }
 
 function numberType(property: Property): FieldType {
+  if (property.numberDisplayHint === 'percentage') return 'percent';
   return property.numberDisplayHint === 'currency' || property.showCurrencySymbol === true ? 'money' : 'number';
 }
 

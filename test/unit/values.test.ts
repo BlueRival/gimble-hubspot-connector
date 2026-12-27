@@ -32,3 +32,41 @@ describe('writeValue', () => {
     expect(writeValue(amount('EUR'), usd)).toMatchObject({ ok: false });
   });
 });
+
+describe('percentages', () => {
+  const discount = FieldDefinition.parse({
+    objectType: 'deal',
+    key: 'discount',
+    label: 'Discount',
+    type: 'percent',
+    custom: true,
+    required: false,
+    readOnly: false,
+  });
+  const pairs = [
+    ['0.75', '75'],
+    ['0.05', '5'],
+    ['0.125', '12.5'],
+    ['0.07', '7'],
+    ['0.00333', '0.333'],
+    ['1.5', '150'],
+    ['-0.5', '-50'],
+    ['0', '0'],
+    ['12345678901234567.89', '1234567890123456789'],
+  ] as const;
+
+  it('are stored as a share of 1, without any rounding', () => {
+    for (const [stored, value] of pairs) {
+      expect(readValue(discount, stored, usd)).toEqual({ type: 'percent', value });
+      expect(writeValue(change({ type: 'percent', value }), usd)).toEqual({ ok: true, text: stored });
+    }
+  });
+
+  it('are read from a share written without its zero', () => {
+    expect(readValue(discount, '.75', usd)).toEqual({ type: 'percent', value: '75' });
+  });
+
+  it('are left out when the stored text is not a plain number', () => {
+    expect(readValue(discount, 'about half', usd)).toBeUndefined();
+  });
+});
