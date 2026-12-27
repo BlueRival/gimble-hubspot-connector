@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.11 - 2026-12-27
+
+- Added: the sign-in uses PKCE.
+
 ## 0.0.10 - 2026-12-27
 
 - Internal: the live test can check webhooks.
