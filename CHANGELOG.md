@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.10 - 2026-12-27
+
+- Internal: the live test can check webhooks.
+
 ## 0.0.9 - 2026-12-27
 
 - Fixed: records can be read in an account with very many fields.
