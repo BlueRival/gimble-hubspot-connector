@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.17 - 2026-12-27
+
+- Document that new webhook subscriptions take a minute or two to start.
+
 ## 0.0.16 - 2026-12-27
 
 - Internal: the live test is removed. Every test runs against mocked answers.
