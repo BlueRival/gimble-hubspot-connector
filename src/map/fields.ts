@@ -2,8 +2,8 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/properties/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/properties/get-properties
 // https://developers.hubspot.com/docs/api-reference/latest/account/account-information/get-account-details
-import { CurrencyCode, FieldDefinition, type FieldType, type ObjectType } from '@gimble/server';
-import type { TenantSettings } from '@gimble/server/connector';
+import { CurrencyCode, type FieldType, type ObjectType } from '@gimble/server';
+import { ConnectorField, type TenantSettings } from '@gimble/server/connector';
 import type { Account } from '../vendor/auth.js';
 import type { Property } from '../vendor/property.js';
 
@@ -78,10 +78,10 @@ const isReadOnly = ({ name, modificationMetadata, calculated }: Property) =>
   !workedOut.has(name) && (modificationMetadata?.readOnlyValue === true || calculated === true);
 
 /** The field definition of one property. */
-export function definitionOf(objectType: ObjectType, property: Property, unified: UnifiedProperties): FieldDefinition {
+export function definitionOf(objectType: ObjectType, property: Property, unified: UnifiedProperties): ConnectorField {
   const type = fieldType(property);
   const unifiedField = unified[property.name];
-  return FieldDefinition.parse({
+  return ConnectorField.parse({
     objectType,
     key: property.name,
     label: property.label,
@@ -90,6 +90,7 @@ export function definitionOf(objectType: ObjectType, property: Property, unified
     required: false,
     readOnly: isReadOnly(property),
     ...optionsOf(property, type),
+    ...(type === 'textarea' && property.fieldType === 'html' ? { html: true } : {}),
     ...(unifiedField === undefined ? {} : { unifiedField }),
     ...(property.description === '' ? {} : { description: property.description }),
   });

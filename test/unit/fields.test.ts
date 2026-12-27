@@ -48,6 +48,11 @@ describe('fieldType', () => {
 });
 
 describe('definitionOf', () => {
+  it('marks a rich text property as HTML, and no other', () => {
+    expect(definitionOf('company', { ...base, fieldType: 'html' }, {}).html).toBe(true);
+    expect(definitionOf('company', { ...base, fieldType: 'textarea' }, {})).not.toHaveProperty('html');
+  });
+
   it('maps a custom option list with hidden options', () => {
     const property: Property = {
       ...base,
