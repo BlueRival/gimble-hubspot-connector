@@ -235,11 +235,9 @@ contacts, leads, deals, tasks, calls, meetings, notes and emails.
 - Every request is checked with the app's `clientSecret`. Without it the connector reports no changes.
 - Pass `receiveChanges` the public address that HubSpot called, because it is a part of the signature.
 - A request that takes more than 5 minutes to arrive is refused.
+- New subscriptions can take a minute or two to start. Changes made before that are not reported.
 - Events for leads, tasks, calls, meetings, notes and emails exist only in HubSpot's newer format (`object.creation` and
   the like), which HubSpot calls a beta. For companies and contacts both formats are read.
-
-Not yet checked against a HubSpot account: the name of the field that holds the type of an event, which HubSpot's
-documentation gives in two ways. Both are read.
 
 ## Changes since a time
 

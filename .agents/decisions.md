@@ -241,6 +241,14 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   (`contact.creation`) and the `object.*` events are read. An `associationChange` is an update of the record it is from.
   A merge gives one `merged` for each record that is gone and an update of the one that is left. Users are left out: the
   event names a user record, not the owner that a unified user is.
-- Unsettled for changes: whether the type of an event is in `subscriptionType` or `eventType` (the guide's table and its
-  sample differ; both are read); whether `objectTypeId` can hold a name; whether an app whose sign-in is a service key can
-  receive events; how long events take.
+- What webhooks send, seen in an account on 2026-12-27 with contacts, companies and deals, subscribed in both formats:
+  - The type of an event is in `subscriptionType`, in both formats. No event had `eventType`, which one sample of the
+    guide shows. It is still read when the other is missing.
+  - `objectTypeId` holds the number, such as `0-1`, never a name.
+  - An app that is subscribed in both formats gets each change twice in one request. The connector reports it once.
+  - A merge makes a new record: `newObjectId` and `objectId` name it, and `mergedObjectIds` holds both old ones. No
+    `creation` or `deletion` is sent for them.
+  - Events arrive within about a second. Nothing arrived for changes made in the first 10 seconds after the
+    subscriptions were deployed, and everything did from 90 seconds on.
+- Unsettled for changes: what a restore sends, because it can only be made in HubSpot's own pages; whether an app whose
+  sign-in is a service key can receive events.
