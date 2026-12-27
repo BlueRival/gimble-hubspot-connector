@@ -10,7 +10,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - `authorization_code` for an app many accounts install. Authorize at `app.hubspot.com`, tokens at
     `api.hubspot.com/oauth/2026-09/token` (form body). Access tokens last 30 minutes. The vendor says a `401` is not a
     reliable sign of expiry, so core's refresh before expiry is the main path and the `401` retry is the fallback.
-    `pkce: false` (not documented). `refreshTokenRotation: 'unknown'`: keep whatever refresh token comes back.
+    `pkce: true`: the docs do not mention it, but a sign-in with a challenge was refused without its answer
+    (`BAD_CODE_VERIFIER`) and taken with it (2026-12-26). `refreshTokenRotation: 'unknown'`: keep whatever refresh token comes back.
     A renewal gave the same refresh token back (seen on 2026-12-26); the docs do not promise it.
     Revoke endpoint exists.
   - `api_key` for a private app's static token or a service key: the host connecting its own account.
@@ -229,7 +230,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   2026-12-26; its own contact properties take 10,800). So when the names take more than 15,000, a list and a get ask for
   the records without naming properties, and a batch read, which takes the names in its body, gets the values. The live
   suite passed with every read going that way.
-- Unsettled: refresh token lifetime; PKCE; which pipeline is the default one when none has the id
+- Unsettled: refresh token lifetime; which pipeline is the default one when none has the id
   `default`; how long archived records are listed; the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
   status; which owner fields hold a queue's name; how a converted lead can be told apart.
 

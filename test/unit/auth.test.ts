@@ -1,6 +1,7 @@
 import { fail } from '@gimble/server/connector';
 import { describe, expect, it, vi } from 'vitest';
 import { authFor } from '../../src/auth.js';
+import { manifest } from '../../src/manifest.js';
 import { setupFor } from '../../src/setup.js';
 import { authContext, fakeHttp } from './http.js';
 
@@ -46,6 +47,21 @@ describe('auth', () => {
       'oauth crm.objects.companies.read',
       false,
     ]);
+  });
+
+  it('sends the PKCE challenge in the sign-in address, and its answer with the code', async () => {
+    const { http, sent } = fakeHttp([token, account]);
+    const redirectUri = 'https://a.test/cb';
+    const input = { redirectUri, state: 's1', attributes: {}, pkceChallenge: 'challenge-1' };
+    const { searchParams } = new URL(oauth().authorizationUrl?.(input) ?? '');
+    const callback = { redirectUri, callbackParams: { code: 'code-1' }, attributes: {}, pkceVerifier: 'verifier-1' };
+    await oauth().exchange(authContext(http), callback);
+    expect(manifest.pkce).toBe(true);
+    expect([searchParams.get('code_challenge'), searchParams.get('code_challenge_method')]).toEqual([
+      'challenge-1',
+      'S256',
+    ]);
+    expect(sent[0]).toMatchObject({ body: { value: { code: 'code-1', code_verifier: 'verifier-1' } } });
   });
 
   it('exchanges the code, then reads the account for the tenant', async () => {

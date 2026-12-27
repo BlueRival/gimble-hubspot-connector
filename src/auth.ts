@@ -83,13 +83,15 @@ async function revoke(
 function oauth(client: Client): Omit<ConnectorAuth, 'apply'> {
   const secrets = { client_id: client.clientId, client_secret: client.clientSecret };
   return {
-    authorizationUrl: ({ redirectUri, state }) => {
-      const query = { client_id: client.clientId, redirect_uri: redirectUri, ...client.scopes, state };
+    authorizationUrl: ({ redirectUri, state, pkceChallenge }) => {
+      const pkce = pkceChallenge === undefined ? {} : { code_challenge: pkceChallenge, code_challenge_method: 'S256' };
+      const query = { client_id: client.clientId, redirect_uri: redirectUri, ...client.scopes, state, ...pkce };
       return `${AUTHORIZE_URL}?${new URLSearchParams(query).toString()}`;
     },
-    exchange: async (ctx, { redirectUri, callbackParams }) => {
+    exchange: async (ctx, { redirectUri, callbackParams, pkceVerifier }) => {
+      const verifier = pkceVerifier === undefined ? {} : { code_verifier: pkceVerifier };
       const code = callbackParams['code'] ?? '';
-      const form = { grant_type: 'authorization_code', code, redirect_uri: redirectUri, ...secrets };
+      const form = { grant_type: 'authorization_code', code, redirect_uri: redirectUri, ...verifier, ...secrets };
       const got = await ctx.http.json(tokenRequest(form, false), Token, classify);
       if (!got.ok) return got;
       const token = got.value.value;

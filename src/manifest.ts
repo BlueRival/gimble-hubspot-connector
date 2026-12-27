@@ -9,7 +9,8 @@ export const manifest: ConnectorManifest = {
   displayName: 'HubSpot',
   tenancy: 'one_per_grant',
   grantTypes: ['authorization_code', 'api_key'],
-  pkce: false,
+  // Not in the docs. A sign-in with a challenge was refused without its answer (2026-12-26).
+  pkce: true,
   refreshTokenRotation: 'unknown',
   allowedHosts: ['api.hubapi.com', 'api.hubspot.com'],
   // The limits of a marketplace app. A service key or a private app overrides them per connection (see the README).
