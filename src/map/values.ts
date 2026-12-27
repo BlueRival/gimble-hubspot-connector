@@ -6,7 +6,9 @@ import {
   type CustomFieldValue,
   CustomFieldValue as Value,
   type FieldDefinition,
+  type Money,
 } from '@gimble/server';
+import { percentOfShare, shareOfPercent } from './share.js';
 
 /** The value of a property as a custom field value, or undefined when it is empty or does not parse. */
 function candidate(type: FieldDefinition['type'], text: string, currency: CurrencyCode | undefined) {
@@ -17,6 +19,8 @@ function candidate(type: FieldDefinition['type'], text: string, currency: Curren
       return { type, value: text.split(';').filter((key) => key !== '') };
     case 'reference':
       return { type, value: { id: text } };
+    case 'percent':
+      return { type, value: percentOfShare(text) };
     default:
       // A type with no value variant, such as unsupported, fails the parse below and is left out.
       return { type, value: text };
@@ -43,21 +47,24 @@ export type Written = { readonly ok: true; readonly text: string } | { readonly 
 
 const sameCurrency = 'This CRM keeps amounts in the currency of the account. Give the amount in that currency.';
 
+const amountSent = ({ amount, currency }: Money, own: CurrencyCode | undefined): Written =>
+  currency === undefined || currency === own ? { ok: true, text: amount } : { ok: false, message: sameCurrency };
+
 /** The text HubSpot stores for a change. An empty string empties the property. */
 export function writeValue(change: CustomFieldChange, currency: CurrencyCode | undefined): Written {
   switch (change.type) {
     case 'clear':
       return { ok: true, text: '' };
     case 'money':
-      return change.value.currency === undefined || change.value.currency === currency
-        ? { ok: true, text: change.value.amount }
-        : { ok: false, message: sameCurrency };
+      return amountSent(change.value, currency);
     case 'boolean':
       return { ok: true, text: String(change.value) };
     case 'multi_enum':
       return { ok: true, text: change.value.join(';') };
     case 'reference':
       return { ok: true, text: change.value.id };
+    case 'percent':
+      return { ok: true, text: shareOfPercent(change.value) };
     default:
       return { ok: true, text: change.value };
   }

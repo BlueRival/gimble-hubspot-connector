@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.12 - 2026-12-27
+
+- Fixed: percentage fields are of the type `percent`, with the value a person sees.
+
 ## 0.0.11 - 2026-12-27
 
 - Added: the sign-in uses PKCE.

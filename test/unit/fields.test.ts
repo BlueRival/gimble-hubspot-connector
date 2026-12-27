@@ -33,10 +33,10 @@ describe('fieldType', () => {
     expect(typeOf({ type: 'enumeration', fieldType: 'checkbox' })).toBe('unsupported');
   });
 
-  it('maps currency numbers to money and keeps percentages as numbers', () => {
+  it('maps currency numbers to money and percentages to percent', () => {
     expect(typeOf({ type: 'number', fieldType: 'number', showCurrencySymbol: true })).toBe('money');
     expect(typeOf({ type: 'number', fieldType: 'number', numberDisplayHint: 'currency' })).toBe('money');
-    expect(typeOf({ type: 'number', fieldType: 'number', numberDisplayHint: 'percentage' })).toBe('number');
+    expect(typeOf({ type: 'number', fieldType: 'number', numberDisplayHint: 'percentage' })).toBe('percent');
   });
 
   it('maps the remaining types', () => {

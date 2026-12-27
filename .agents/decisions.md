@@ -201,7 +201,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Custom fields: Properties API. The key is the property's internal name. Enum values are written by internal value;
   multi-select values are joined with semicolons. Numbers travel as strings, which map straight to `Decimal`.
   Types: `html` is `textarea`; an enumeration shown as `booleancheckbox` is `boolean`; a number with a currency hint is
-  `money`, in the account's currency; a percentage is a `number`, because how it is stored is unsettled. `file`,
+  `money`, in the account's currency; a number with the percentage format is a `percent`, which HubSpot stores as a share of 1 (its
+  help pages say so). `file`,
   `json`, `object_coordinates` and an enumeration whose options live outside the property (`externalOptions`) are
   `unsupported`. So is an enumeration without options: `hs_all_contact_vids` and `hs_all_attendee_emails` hold ids and
   addresses (settled 2026-12-23).
