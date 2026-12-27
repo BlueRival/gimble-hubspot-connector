@@ -176,6 +176,9 @@ The connector paces requests to the limits of a HubSpot marketplace app: 110 req
 connected account, and 5 per second for searches. A service key and a private app have lower limits, which depend on the account's plan. When you connect with
 one of them, pass the limits of that plan in `limitsOverride`.
 
+In an account with very many fields, each list and get takes one request more, because the names of the fields do not fit
+in an address. To avoid that, name the custom fields you need in `fields`.
+
 ## Objects
 
 - Companies and contacts: list, list by time of change, list deleted, get, create, update, delete and search.

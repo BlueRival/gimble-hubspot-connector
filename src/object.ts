@@ -7,7 +7,8 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
 import type { FieldKey, ListQuery, ObjectType, Page, SearchQuery } from '@gimble/server';
-import type { CallContext, HttpBody, HttpRequest, ObjectHandler, Outcome } from '@gimble/server/connector';
+import { type CallContext, fail, type HttpBody, type HttpRequest } from '@gimble/server/connector';
+import type { ObjectHandler, Outcome } from '@gimble/server/connector';
 import { objectsUrl } from './api.js';
 import { queueKey, queueOwned } from './map/queue.js';
 import { classify } from './classify.js';
@@ -17,6 +18,7 @@ import type { Created, Sent, View } from './map/record.js';
 import { relinked, type Relinks } from './relink.js';
 import { maxSearchPage, search, syncPage, type Filter } from './search.js';
 import { RecordPage, VendorRecord } from './vendor/record.js';
+import { propertiesQuery, withProperties } from './wide.js';
 
 /** The most records HubSpot returns on one page of a list. */
 const maxPage = 100;
@@ -164,18 +166,21 @@ async function write<R, U, L>(
 
 async function listPage<R, U, L>({ ctx, target }: At<R, U, L>, view: View, query: ListQuery) {
   const { cursor, pageSize, fields } = query;
+  const names = propertyNames(view, fields);
   const sent = {
     ...request(target, 'list', target.url),
     query: {
       limit: String(Math.min(pageSize ?? maxPage, maxPage)),
-      properties: propertyNames(view, fields).join(','),
+      ...propertiesQuery(names),
       ...(cursor === undefined ? {} : { after: cursor }),
     },
   };
   const got = await ctx.http.json(sent, RecordPage, classify);
   if (!got.ok) return got;
   const { results, paging } = got.value.value;
-  return { ok: true, value: { items: results, ...nextOf(paging?.next?.after) } } as const;
+  const read = await withProperties(ctx, target, { records: results, names });
+  if (!read.ok) return read;
+  return { ok: true, value: { items: read.value, ...nextOf(paging?.next?.after) } } as const;
 }
 
 function changedPage<R, U, L>({ ctx, target }: At<R, U, L>, view: View, query: ListQuery & { modifiedSince: string }) {
@@ -218,9 +223,14 @@ async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchQue
 async function get<R, U, L>(at: At<R, U, L>, id: string, fields: readonly FieldKey[] | undefined): Promise<Outcome<R>> {
   const view = await viewOf(at);
   if (!view.ok) return view;
-  const query = { properties: propertyNames(view.value, fields).join(',') };
-  const got = await fetchRecord(at, { ...request(at.target, 'get', recordUrl(at.target, id)), query }, view.value);
-  return got.ok ? readOne(at, got.value.record, got.value.view) : got;
+  const names = propertyNames(view.value, fields);
+  const sent = { ...request(at.target, 'get', recordUrl(at.target, id)), query: propertiesQuery(names) };
+  const got = await fetchRecord(at, sent, view.value);
+  if (!got.ok) return got;
+  const read = await withProperties(at.ctx, at.target, { records: [got.value.record], names });
+  if (!read.ok) return read;
+  const [record] = read.value;
+  return record === undefined ? fail('not_found', 'The CRM has no such record.') : readOne(at, record, view.value);
 }
 
 /**

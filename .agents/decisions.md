@@ -225,9 +225,12 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Errors: `{ status, message, category, errors[] }`. `429` with `policyName` `DAILY` is `quota_exhausted`, otherwise
   `rate_limited`. `423 Locked` retries after 2 seconds. `477` (account moving data centers) is `unavailable` with its
   `Retry-After`. `403` with missing scopes is `permission_denied`.
+- Many fields: an address may name properties of 16,000 characters, and with 24,000 HubSpot answers 414 (measured on
+  2026-12-26; its own contact properties take 10,800). So when the names take more than 15,000, a list and a get ask for
+  the records without naming properties, and a batch read, which takes the names in its body, gets the values. The live
+  suite passed with every read going that way.
 - Unsettled: refresh token lifetime; PKCE; which pipeline is the default one when none has the id
-  `default`; how long archived records are listed; the URL length limit when every
-  property is requested (fall back to batch read if it is too short); the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
+  `default`; how long archived records are listed; the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
   status; which owner fields hold a queue's name; how a converted lead can be told apart.
 
 - Changes: proof `app`, with version 3 of the request signature and `clientSecret`; without it the connector reports no

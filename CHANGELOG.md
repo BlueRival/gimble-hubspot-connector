@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.9 - 2026-12-27
+
+- Fixed: records can be read in an account with very many fields.
+
 ## 0.0.8 - 2026-12-26
 
 - Internal: notes on how HubSpot renews a sign-in.
