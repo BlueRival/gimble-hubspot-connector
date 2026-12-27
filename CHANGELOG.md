@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.13 - 2026-12-27
+
+- Fixed: `converted` and `convertedAt` of leads are read.
+
 ## 0.0.12 - 2026-12-27
 
 - Fixed: percentage fields are of the type `percent`, with the value a person sees.

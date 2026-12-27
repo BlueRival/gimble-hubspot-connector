@@ -78,8 +78,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `hubspot_owner_id`, written on create only: HubSpot takes a later change and drops it within seconds, unless the
     lead's contact has that owner (settled 2026-12-24). A lead made without an owner gets that of its contact some
     seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName`, `website` and the
-    conversion fields are not readable; `converted` reads as false. `convert` is not declared (no documented
-    conversion). An app needs the leads scopes (see Default scopes).
+    ids of the converted records are not readable. `converted` is true while `hs_pipeline_stage_category_v2` is
+    `QUALIFIED`, and `convertedAt` is `hs_pipeline_stage_category_last_updated_at`; both follow a change of the stage
+    within seconds, in both directions (settled 2026-12-26). `convert` is not declared (no documented conversion). An app needs the leads scopes (see Default scopes).
   - deal: `deals`. `dealname` is `name`, `amount` is `amount`, `pipeline` and `dealstage` are `pipelineId` and `stageId`,
     `hubspot_owner_id` is `ownerId`. `companyId` is the primary company (type id 5) and `contactIds` every contact (type
     id 3), read from associations. `closedate` is a moment:
@@ -233,7 +234,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   suite passed with every read going that way.
 - Unsettled: refresh token lifetime; which pipeline is the default one when none has the id
   `default`; how long archived records are listed; the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
-  status; which owner fields hold a queue's name; how a converted lead can be told apart.
+  status; which owner fields hold a queue's name.
 
 - Changes: proof `app`, with version 3 of the request signature and `clientSecret`; without it the connector reports no
   changes. The operator subscribes once in the app's webhook settings, so `watch` sends nothing. Both the classic events

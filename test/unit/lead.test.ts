@@ -91,6 +91,17 @@ describe('leadOf', () => {
     });
   });
 
+  it('reads a lead in a qualified stage as converted, and in any other stage as not', () => {
+    const time = { hs_pipeline_stage_category_last_updated_at: '2026-01-04T03:04:05.000Z' };
+    const at = (category: string) =>
+      leadOf(leadRecord({ hs_pipeline_stage_category_v2: category, ...time }), view, ada);
+    expect(at('QUALIFIED')).toMatchObject({ converted: true, convertedAt: '2026-01-04T03:04:05.000Z' });
+    for (const category of ['NEW', 'IN_PROGRESS', 'UNQUALIFIED']) {
+      expect(at(category).converted).toBe(false);
+      expect(at(category)).not.toHaveProperty('convertedAt');
+    }
+  });
+
   it('falls back to the name of the contact, then to the id, when the lead has no name', () => {
     expect(leadOf(leadRecord({ hs_lead_name: ' ' }), view, ada).name).toBe('Ada Example');
     expect(leadOf(leadRecord({}), view, undefined)).toMatchObject({
