@@ -233,7 +233,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   emptied. A deal's source is not read into the unified fields; HubSpot's own fields for it are among the custom fields.
 - Notes, tasks, calls and meetings: HubSpot keeps the text as HTML. `body` is that text without the tags, and
   `bodyHtml`, read only, is the HTML as HubSpot gives it. Clean it before you show it on a page. Writing `body` replaces
-  the HTML, formatting included.
+  the HTML, formatting included. The same holds for the value of a custom rich text property.
 - Pipelines: list and get, read only, for deals.
 - Company search: by name or domain. Contact search: by email address, its additional ones
   included, or by phone number. A phone number is found by all its digits, the country code included when HubSpot has
