@@ -179,7 +179,8 @@
         "modifiedSince": "best_effort",
         "searchFields": [
           "email",
-          "phone"
+          "phone",
+          "name"
         ],
         "searchConsistency": "eventual",
         "customFields": true,

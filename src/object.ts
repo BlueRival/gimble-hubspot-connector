@@ -23,9 +23,10 @@ import { propertiesQuery, withProperties } from './wide.js';
 /** The most records HubSpot returns on one page of a list. */
 const maxPage = 100;
 
-/** The HubSpot filters for a search, of which a record passes one, and the test each record must pass to be exact. */
+/** The HubSpot filters for a search, and the test each record must pass to be exact. */
 export interface Matcher {
-  readonly anyOf: readonly Filter[];
+  /** A record is found when it passes every filter of one group. */
+  readonly groups: readonly (readonly Filter[])[];
   readonly matches: (record: VendorRecord) => boolean;
 }
 
@@ -205,12 +206,12 @@ async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchQue
   const view = await viewOf(at);
   if (!view.ok) return view;
   const { target } = at;
-  const { anyOf, matches } = matcher;
+  const { groups, matches } = matcher;
   const { cursor } = query;
   const found = await search(at.ctx, {
     url: target.searchUrl,
     operation: operation(target, 'search'),
-    groups: anyOf.map((filter) => [filter]),
+    groups,
     properties: propertyNames(view.value, undefined),
     limit: Math.min(query.pageSize ?? maxSearchPage, maxSearchPage),
     ...(cursor === undefined ? {} : { after: cursor }),

@@ -212,8 +212,9 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   the HTML, formatting included. The same holds for the value of a custom rich text property.
 - Pipelines: list and get, read only, for deals.
 - Company search: by name or domain. Contact search: by email address, its additional ones
-  included, or by phone number. A phone number is found by all its digits, the country code included when HubSpot has
-  one; a number with an extension and a fax number are not found. Lead and deal search: by name.
+  included, by phone number or by full name. A phone number is found by all its digits, the country code included when HubSpot has
+  one; a number with an extension and a fax number are not found. A contact
+  without a first and a last name has its email address as its name. Lead and deal search: by name.
 - Two contacts cannot have the same email address. A write that would make them so fails with `duplicate`, and
   `duplicateOf` holds the id of the contact that has it.
 - A contact has one primary email address and any number of others. Each is read with the `kind` `other`, whatever it

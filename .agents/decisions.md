@@ -196,6 +196,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `mobile_number`, `international_phone_number` or `international_mobile_number`; the first two are without the country
   code), with the digits less the zeros at the start, then core's exact filter. A number with an extension is not
   found, because HubSpot leaves the extension out, and neither is a fax number. Measured on an account on 2026-12-24.
+  Contact name: no property holds the full name, so one filter group has `firstname` `IN` every beginning of the name and
+  `lastname` `IN` every end of it, cut at its spaces, in lower case as the docs ask of `IN`. Three more groups have
+  `EQ` on `firstname`, `lastname` and `email` with the whole name. Then the unified name is compared, case included.
+  Tried on an account on 2026-12-28 with a first and a last name of two words each. A contact with no name and no email
+  has its id as `name`, and is not found by it.
   Leads have no phone property, so they are searched by name only. 200 per page, the vendor's maximum.
   `searchConsistency: eventual` everywhere.
 - Concurrency: `optimisticConcurrency: false`. Clearing a field sends an empty string.

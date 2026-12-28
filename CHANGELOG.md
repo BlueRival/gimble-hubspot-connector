@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.18 - 2026-12-28
+
+- Contacts are found by their exact full name.
+
 ## 0.0.17 - 2026-12-27
 
 - Document that new webhook subscriptions take a minute or two to start.

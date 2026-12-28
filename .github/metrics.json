@@ -1,15 +1,15 @@
 {
   "coverage": {
     "lines": 100,
-    "branches": 97.32,
-    "functions": 99.51,
-    "statements": 99.28
+    "branches": 97.34,
+    "functions": 99.52,
+    "statements": 99.29
   },
-  "testSeconds": 1,
+  "testSeconds": 0.6,
   "lintWarnings": 0,
   "vulnerabilities": 0,
   "size": {
-    "bytes": 1101139,
+    "bytes": 1107301,
     "ceiling": 25682113,
     "comparables": [
       {

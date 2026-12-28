@@ -8,15 +8,17 @@ import {
   type FeatureOf,
   type HttpRequest,
   normalizeEmail,
+  normalizeName,
   phoneDigits,
 } from '@gimble/server/connector';
 import { objectsUrl } from './api.js';
 import { classify } from './classify.js';
-import { contactOf, contactProperties, emailsOf, moreEmails } from './map/contact.js';
+import { contactOf, contactProperties, emailsOf, moreEmails, nameOf, personOf } from './map/contact.js';
 import { contactToCompany, primaryCompanies } from './links.js';
 import { type Handlers, objectHandler, type Matcher } from './object.js';
 import { readOnly, readWrite } from './features.js';
 import { primaryRelink } from './relink.js';
+import type { Filter } from './search.js';
 import { VendorRecord } from './vendor/record.js';
 
 /**
@@ -31,7 +33,7 @@ function phoneMatcher(value: string): Matcher {
   const digits = phoneDigits(value);
   const sent = digits.replace(/^0+(?=\d)/, '');
   return {
-    anyOf: searchablePhones.map((propertyName) => ({ propertyName, operator: 'EQ', value: sent })),
+    groups: searchablePhones.map((propertyName) => [{ propertyName, operator: 'EQ', value: sent }]),
     matches: ({ properties: { phone, mobilephone } }) =>
       [phone, mobilephone].some((number) => phoneDigits(number ?? '') === digits),
   };
@@ -40,15 +42,40 @@ function phoneMatcher(value: string): Matcher {
 function emailMatcher(value: string): Matcher {
   const email = normalizeEmail(value);
   return {
-    anyOf: [{ propertyName: 'email', operator: 'EQ', value: email }],
+    groups: [[{ propertyName: 'email', operator: 'EQ', value: email }]],
     // HubSpot's filter on `email` finds a contact by its additional addresses too.
     matches: ({ properties }) => emailsOf(properties).some(({ address }) => normalizeEmail(address) === email),
   };
 }
 
+/** The first and the last name that a full name can be made of: it can be cut at any of its spaces. */
+function cutsOf(name: string): readonly Filter[] {
+  const spaces = [...name.matchAll(/ /g)].map(({ index }) => index);
+  if (spaces.length === 0) return [];
+  return [
+    { propertyName: 'firstname', operator: 'IN', values: spaces.map((at) => name.slice(0, at)) },
+    { propertyName: 'lastname', operator: 'IN', values: spaces.map((at) => name.slice(at + 1)) },
+  ];
+}
+
+/** HubSpot has no property with the full name, so the name is looked for in the parts that make it. */
+function nameMatcher(value: string): Matcher {
+  const name = normalizeName(value);
+  const cuts = cutsOf(name.toLowerCase());
+  const whole = ['firstname', 'lastname', 'email'].map(
+    (propertyName) => [{ propertyName, operator: 'EQ', value: name }] as const,
+  );
+  return {
+    groups: cuts.length === 0 ? whole : [cuts, ...whole],
+    matches: ({ id, properties }) => normalizeName(nameOf(personOf(properties), id)) === name,
+  };
+}
+
 /** The HubSpot filters for a search, and the test each record it returns must pass to be an exact match. */
-const matcherOf = ({ field, value }: SearchQuery): Matcher =>
-  field === 'phone' ? phoneMatcher(value) : emailMatcher(value);
+function matcherOf({ field, value }: SearchQuery): Matcher {
+  if (field === 'name') return nameMatcher(value);
+  return field === 'phone' ? phoneMatcher(value) : emailMatcher(value);
+}
 
 type ContactHandlers = Handlers<Contact, ContactCreate, ContactUpdate>;
 
@@ -108,7 +135,7 @@ export const leadContacts = withEmails(objectHandler<Contact, ContactCreate, Con
 /** What contacts support. */
 export const contactFeatures: FeatureOf<'contact'> = {
   modifiedSince: 'best_effort',
-  searchFields: ['email', 'phone'],
+  searchFields: ['email', 'phone', 'name'],
   searchConsistency: 'eventual',
   customFields: true,
   optimisticConcurrency: false,

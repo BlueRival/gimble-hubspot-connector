@@ -218,6 +218,38 @@ describe('contact search', () => {
     expect(got?.ok && got.value.items).toHaveLength(2);
   });
 
+  it('finds a contact by exactly its full name, wherever the name is cut into a first and a last name', async () => {
+    const at = (contactId: string, firstname: string, lastname?: string) => ({
+      id: contactId,
+      properties: { firstname, ...(lastname === undefined ? {} : { lastname }) },
+    });
+    const results = [at('31', 'Ada Maria', 'Example'), at('32', 'Ada', 'Maria example'), at('33', 'Ada Maria Example')];
+    const { http, sent } = fakeHttp([{ results }, { results: [] }]);
+    const query = SearchQuery.parse({ field: 'name', value: ' Ada Maria Example ' });
+    const got = await contacts.search?.(context(http), query);
+    const whole = (propertyName: string) => ({
+      filters: [{ propertyName, operator: 'EQ', value: 'Ada Maria Example' }],
+    });
+    const cut = [
+      { propertyName: 'firstname', operator: 'IN', values: ['ada', 'ada maria'] },
+      { propertyName: 'lastname', operator: 'IN', values: ['maria example', 'example'] },
+    ];
+    const filterGroups = [{ filters: cut }, whole('firstname'), whole('lastname'), whole('email')];
+    expect(sent[0]?.body).toMatchObject({ value: { filterGroups } });
+    expect(got?.ok && got.value.items.map(({ id }) => id)).toEqual(['31', '33']);
+  });
+
+  it('finds a contact by a name of one word, or by its address when it has no name', async () => {
+    const { http, sent } = fakeHttp([
+      { results: [{ id: '31', properties: { email: 'ada@example.com' } }] },
+      { results: [] },
+    ]);
+    const query = SearchQuery.parse({ field: 'name', value: 'ada@example.com' });
+    const got = await contacts.search?.(context(http), query);
+    expect(JSON.stringify(sent[0]?.body)).not.toContain('"IN"');
+    expect(got?.ok && got.value.items).toHaveLength(1);
+  });
+
   it('asks for a phone number without the zeros at its start, which HubSpot leaves out', async () => {
     const { http, sent } = fakeHttp([
       { results: [{ id: '31', properties: { phone: '020 7946 0958' } }] },
