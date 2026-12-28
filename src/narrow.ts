@@ -28,13 +28,14 @@ const noLeads = <F extends Pick<FeatureOf<'note'>, 'maxLinks'>>(feature: F): F =
   maxLinks: { ...feature.maxLinks, lead: 0 },
 });
 
-function withoutLeads({ lead: _, note, task, call, meeting, ...others }: ObjectFeatures): ObjectFeatures {
+function withoutLeads({ lead: _, note, task, call, meeting, email, ...others }: ObjectFeatures): ObjectFeatures {
   return {
     ...others,
     ...(note && { note: noLeads(note) }),
     ...(task && { task: noLeads(task) }),
     ...(call && { call: noLeads(call) }),
     ...(meeting && { meeting: noLeads(meeting) }),
+    ...(email && { email: noLeads(email) }),
   };
 }
 

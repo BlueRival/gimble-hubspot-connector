@@ -173,7 +173,7 @@ describe('changing every link', () => {
 
   it('sends nothing when a link cannot be made', async () => {
     const { http, sent } = fakeHttp([]);
-    const changes = LoggedEmailUpdate.parse({ links: [{ objectType: 'lead', id: '5' }] });
+    const changes = LoggedEmailUpdate.parse({ links: [{ objectType: 'task', id: '5' }] });
     const got = await emails.update?.(callContext(http), id, { changes, options: {} });
     expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'links.0' }] } });
     expect(sent).toEqual([]);

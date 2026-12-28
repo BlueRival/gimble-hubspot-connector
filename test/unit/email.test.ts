@@ -128,6 +128,7 @@ describe('emailCreated', () => {
       { objectType: 'contact', id: '31' },
       { objectType: 'company', id: '6' },
       { objectType: 'deal', id: '9' },
+      { objectType: 'lead', id: '5' },
     ];
     expect(emailCreated(write({ links }))).toEqual({
       ok: true,
@@ -137,6 +138,7 @@ describe('emailCreated', () => {
           { id: '31', typeId: 198 },
           { id: '6', typeId: 186 },
           { id: '9', typeId: 210 },
+          { id: '5', typeId: 599 },
         ],
         linked: links,
       },
@@ -144,7 +146,7 @@ describe('emailCreated', () => {
   });
 
   it('refuses a link to a record an email cannot link to', () => {
-    const got = emailCreated(write({ links: [{ objectType: 'lead', id: '5' }] }));
+    const got = emailCreated(write({ links: [{ objectType: 'task', id: '5' }] }));
     expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'links.0' }] } });
   });
 });
