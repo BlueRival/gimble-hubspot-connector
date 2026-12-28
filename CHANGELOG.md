@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.19 - 2026-12-28
+
+- Emails: `links` can hold leads.
+
 ## 0.0.18 - 2026-12-28
 
 - Contacts are found by their exact full name.
