@@ -77,10 +77,15 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `not_found`. Search is by name, `hs_lead_name` `EQ`. `ownerId` is
     `hubspot_owner_id`, written on create only: HubSpot takes a later change and drops it within seconds, unless the
     lead's contact has that owner (settled 2026-12-24). A lead made without an owner gets that of its contact some
-    seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName`, `website` and the
-    ids of the converted records are not readable. `converted` is true while `hs_pipeline_stage_category_v2` is
+    seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName` and `website` are
+    the contact's own `company` and `website`, which HubSpot keeps apart from the linked company. A contact without a
+    `company` gives the lead's `hs_associated_company_name`, the name of its primary company, so `companyName` cannot be
+    cleared. `converted` is true while `hs_pipeline_stage_category_v2` is
     `QUALIFIED`, and `convertedAt` is `hs_pipeline_stage_category_last_updated_at`; both follow a change of the stage
-    within seconds, in both directions (settled 2026-12-26). `convert` is not declared (no documented conversion). An app needs the leads scopes (see Default scopes).
+    within seconds, in both directions (settled 2026-12-26). While `converted` is true,
+    `convertedContactId` is the primary contact, `convertedCompanyId` is `hs_primary_company_id`, which HubSpot fills
+    some seconds after the link is made, and `convertedDealId` is the primary deal (type 582), read for converted leads
+    only (settled 2026-12-28). `convert` is not declared (no documented conversion). An app needs the leads scopes (see Default scopes).
   - deal: `deals`. `dealname` is `name`, `amount` is `amount`, `pipeline` and `dealstage` are `pipelineId` and `stageId`,
     `hubspot_owner_id` is `ownerId`. `companyId` is the primary company (type id 5) and `contactIds` every contact (type
     id 3), read from associations. `closedate` is a moment:

@@ -305,16 +305,16 @@
             "clearable": false
           },
           "companyName": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
             "clearable": false
           },
           "website": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
-            "clearable": false
+            "clearable": true
           },
           "source": {
             "readable": true,
@@ -359,19 +359,19 @@
             "clearable": false
           },
           "convertedContactId": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
           },
           "convertedCompanyId": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
           },
           "convertedDealId": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false

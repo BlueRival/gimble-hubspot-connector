@@ -93,6 +93,30 @@
             }
           },
           {
+            "name": "hs_associated_company_name",
+            "label": "Associated Company Name",
+            "type": "string",
+            "fieldType": "text",
+            "description": "",
+            "options": [],
+            "hubspotDefined": true,
+            "modificationMetadata": {
+              "readOnlyValue": true
+            }
+          },
+          {
+            "name": "hs_primary_company_id",
+            "label": "Primary Company ID",
+            "type": "number",
+            "fieldType": "number",
+            "description": "",
+            "options": [],
+            "hubspotDefined": true,
+            "modificationMetadata": {
+              "readOnlyValue": true
+            }
+          },
+          {
             "name": "budget_note",
             "label": "Budget note",
             "type": "string",
@@ -186,6 +210,26 @@
       "required": false,
       "readOnly": true,
       "unifiedField": "id"
+    },
+    {
+      "objectType": "lead",
+      "key": "hs_associated_company_name",
+      "label": "Associated Company Name",
+      "type": "text",
+      "custom": false,
+      "required": false,
+      "readOnly": true,
+      "unifiedField": "companyName"
+    },
+    {
+      "objectType": "lead",
+      "key": "hs_primary_company_id",
+      "label": "Primary Company ID",
+      "type": "number",
+      "custom": false,
+      "required": false,
+      "readOnly": true,
+      "unifiedField": "convertedCompanyId"
     },
     {
       "objectType": "lead",

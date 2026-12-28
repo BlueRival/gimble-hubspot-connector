@@ -38,8 +38,15 @@ export interface ObjectSpec<R, U, L = Linked> {
   readonly path: string;
   /** The property that holds the time of the last change. */
   readonly modifiedProperty: string;
-  /** Reads what the records link to, such as a contact's primary company. Absent for an object that reads no links. */
-  readonly links?: (ctx: CallContext, ids: readonly string[]) => Promise<Outcome<Links<L>>>;
+  /**
+   * Reads what the records with these ids link to, such as a contact's primary company. Absent for an object that reads
+   * no links.
+   */
+  readonly links?: (
+    ctx: CallContext,
+    ids: readonly string[],
+    records: readonly VendorRecord[],
+  ) => Promise<Outcome<Links<L>>>;
   /** The unified record. `linked` is absent when the record links to nothing. */
   readonly read: (record: VendorRecord, view: View, linked: L | undefined) => R;
   readonly properties: (changes: U, view: View, clear: readonly string[]) => Outcome<Sent>;
@@ -101,6 +108,7 @@ async function linksOf<R, U, L>(
   return target.links(
     ctx,
     records.map(({ id }) => id),
+    records,
   );
 }
 

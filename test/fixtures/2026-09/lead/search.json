@@ -122,6 +122,8 @@
         "createdate",
         "hs_lastmodifieddate",
         "hs_object_id",
+        "hs_associated_company_name",
+        "hs_primary_company_id",
         "budget_note"
       ],
       "limit": 200
