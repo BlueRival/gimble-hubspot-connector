@@ -210,7 +210,10 @@ async function list<R, U, L>(at: At<R, U, L>, query: ListQuery): Promise<Outcome
   return got.ok ? pageOf(at, got.value, view.value) : got;
 }
 
-async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchQuery): Promise<Outcome<Page<R>>> {
+/** Which page of a search to read. */
+type SearchPage = Pick<SearchQuery, 'pageSize' | 'cursor'>;
+
+async function find<R, U, L>(at: At<R, U, L>, matcher: Matcher, query: SearchPage): Promise<Outcome<Page<R>>> {
   const view = await viewOf(at);
   if (!view.ok) return view;
   const { target } = at;
@@ -283,6 +286,14 @@ function deletedOf<R, U, L>(target: Target<R, U, L>): Deleted {
   const archived = { url, operation: operation(target, 'list_deleted') };
   if (target.merges !== true) return archived;
   return { ...archived, merged: { url: searchUrl, operation: operation(target, 'search'), modifiedProperty } };
+}
+
+/** The search of an object by any matcher, for a search that takes more than one step. */
+export function searchBy<R, U, L>(spec: ObjectSpec<R, U, L>) {
+  const url = objectsUrl(spec.path);
+  const target: Target<R, U, L> = { ...spec, url, searchUrl: `${url}/search` };
+  return (ctx: CallContext, matcher: Matcher, page: SearchPage): Promise<Outcome<Page<R>>> =>
+    find({ ctx, target }, matcher, page);
 }
 
 /** The search handler of an object that can be searched. */

@@ -72,7 +72,7 @@ function nameMatcher(value: string): Matcher {
 }
 
 /** The HubSpot filters for a search, and the test each record it returns must pass to be an exact match. */
-function matcherOf({ field, value }: SearchQuery): Matcher {
+export function contactMatcher({ field, value }: SearchQuery): Matcher {
   if (field === 'name') return nameMatcher(value);
   return field === 'phone' ? phoneMatcher(value) : emailMatcher(value);
 }
@@ -125,7 +125,7 @@ export const contacts = withEmails(
       },
     }),
     relinks: ({ companyId }, clear) => ({ ok: true, value: companyRelink(companyId, clear) }),
-    matcherOf,
+    matcherOf: contactMatcher,
   }),
 );
 

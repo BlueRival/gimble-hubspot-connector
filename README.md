@@ -191,7 +191,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   `from`, `to` and `cc` are written once, when the email is created, as the email's headers. HubSpot
   gives the recipients back in lower case, each address once. The send
   status is the custom field `hs_email_status`.
-- Leads: list, list by time of change, list deleted, get, create, update, delete and search by name. A lead's names,
+- Leads: list, list by time of change, list deleted, get, create, update, delete and search by name, email and phone. A lead's names,
   job title, email address, phone numbers and address are those of its primary contact, and follow the contact rules.
   Create makes the contact, then the lead named after it; if the lead is refused, the error's `partial` names the
   contact that was made. `leadStatus` is HubSpot's lead label. A lead's
@@ -219,7 +219,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 - Company search: by name or domain. Contact search: by email address, its additional ones
   included, by phone number or by full name. A phone number is found by all its digits, the country code included when HubSpot has
   one; a number with an extension and a fax number are not found. A contact
-  without a first and a last name has its email address as its name. Lead and deal search: by name.
+  without a first and a last name has its email address as its name. Lead search: by name, and by the email and phone of the lead's contact, under the same rules. Deal search: by name.
 - Two contacts cannot have the same email address. A write that would make them so fails with `duplicate`, and
   `duplicateOf` holds the id of the contact that has it.
 - A contact has one primary email address and any number of others. Each is read with the `kind` `other`, whatever it

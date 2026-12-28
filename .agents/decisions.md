@@ -74,7 +74,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `hs_lead_name` set to the contact's name and associated to it as primary contact; if the lead is refused, the
     failure's `partial` names the contact. Update writes the person fields to the primary contact, then the lead's
     own fields to the lead, or reads the lead back when none changed; a lead with no primary contact is
-    `not_found`. Search is by name, `hs_lead_name` `EQ`. `ownerId` is
+    `not_found`. Search is by name, `hs_lead_name` `EQ`, and by the email and phone of the contact. `ownerId` is
     `hubspot_owner_id`, written on create only: HubSpot takes a later change and drops it within seconds, unless the
     lead's contact has that owner (settled 2026-12-24). A lead made without an owner gets that of its contact some
     seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName` and `website` are
@@ -211,7 +211,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `EQ` on `firstname`, `lastname` and `email` with the whole name. Then the unified name is compared, case included.
   Tried on an account on 2026-12-28 with a first and a last name of two words each. A contact with no name and no email
   has its id as `name`, and is not found by it.
-  Leads have no phone property, so they are searched by name only. 200 per page, the vendor's maximum.
+  Lead email and phone: they are those of the lead's primary contact, so the contacts are found first, at most 100 at a
+  time, then the leads with `hs_primary_contact_id` `IN` their ids (the docs allow 100 values; settled on an account on
+  2026-12-28). The cursor holds the page of contacts and the page of their leads. A lead whose contact, as read, does
+  not have the address or number is left out, because the search can lag behind a changed contact. 200 per page, the
+  vendor's maximum.
   `searchConsistency: eventual` everywhere.
 - Concurrency: `optimisticConcurrency: false`. Clearing a field sends an empty string.
 - Custom fields: Properties API. The key is the property's internal name. Enum values are written by internal value;
