@@ -774,8 +774,8 @@
             "clearable": true
           },
           "attendees": {
-            "readable": false,
-            "writable": "never",
+            "readable": true,
+            "writable": "always",
             "requiredOnCreate": false,
             "clearable": false
           },

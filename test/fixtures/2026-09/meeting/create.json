@@ -33,7 +33,20 @@
     "endAt": "2026-02-10T18:00:00.000Z",
     "allDay": false,
     "location": "Room 4",
-    "attendees": []
+    "attendees": [
+      {
+        "ref": {
+          "objectType": "user",
+          "id": "77"
+        }
+      },
+      {
+        "ref": {
+          "objectType": "contact",
+          "id": "601"
+        }
+      }
+    ]
   },
   "responses": [
     {
@@ -52,7 +65,8 @@
           "hs_createdate": "2026-01-02T03:04:05.000Z",
           "hs_lastmodifieddate": "2026-02-03T04:05:06.000Z",
           "hs_object_id": "801",
-          "region": "North"
+          "region": "North",
+          "hs_attendee_owner_ids": "77"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",
@@ -85,7 +99,8 @@
         "hs_meeting_start_time": "2026-02-10T17:00:00.000Z",
         "hs_meeting_end_time": "2026-02-10T18:00:00.000Z",
         "hs_meeting_location": "Room 4",
-        "region": "North"
+        "region": "North",
+        "hs_attendee_owner_ids": "77"
       },
       "associations": [
         {

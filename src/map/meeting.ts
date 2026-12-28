@@ -6,6 +6,7 @@ import { Meeting, type MeetingUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Link, LinkSource } from '../links.js';
 import type { VendorRecord } from '../vendor/record.js';
+import { attendeesOf, attendeesSent, attendingOf, attendingUsers, withContacts } from './attendees.js';
 import { bodyOf, bodySent } from './body.js';
 import type { UnifiedProperties } from './fields.js';
 import {
@@ -36,6 +37,7 @@ const textProperties = {
 export const meetingUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   [bodyProperty]: 'body',
+  [attendingUsers]: 'attendees',
   hs_meeting_start_time: 'startAt',
   hs_timestamp: 'startAt',
   hs_meeting_end_time: 'endAt',
@@ -44,9 +46,12 @@ export const meetingUnified: UnifiedProperties = {
   hs_object_id: 'id',
 };
 
+/** HubSpot's object type id of contacts. */
+export const contactObject = '0-1';
+
 /** The objects a meeting links to: their object type ids, and the default type id of the association to them. */
 const targets = [
-  { objectType: 'contact', object: '0-1', typeId: 200 },
+  { objectType: 'contact', object: contactObject, typeId: 200 },
   { objectType: 'company', object: '0-2', typeId: 188 },
   { objectType: 'deal', object: '0-3', typeId: 212 },
   { objectType: 'lead', object: '0-136', typeId: 601, optional: true },
@@ -61,7 +66,7 @@ export const meetingLinks: LinkSource = {
 };
 
 /**
- * The unified meeting of a HubSpot meeting, with the records it links to. HubSpot keeps no attendees and no all-day
+ * The unified meeting of a HubSpot meeting, with the records it links to and who attends. HubSpot keeps no all-day
  * flag. A meeting with no start time starts at its activity time, which HubSpot requires, and one with no end time ends
  * when it starts.
  */
@@ -78,7 +83,7 @@ export function meetingOf(record: VendorRecord, view: View, links: readonly Link
     startAt,
     endAt: instant(text(properties, 'hs_meeting_end_time')) ?? startAt,
     allDay: false,
-    attendees: [],
+    attendees: attendeesOf(properties, links),
     links,
   });
 }
@@ -99,11 +104,13 @@ export function meetingProperties(changes: MeetingUpdate, view: View, clear: rea
       ok: true,
       value: { ...textSent(changes, textProperties), ...bodySent(changes.body, bodyProperty), ...timesSent(changes) },
     },
+    attendeesSent(changes),
     customSent(changes.customFields, view.settings),
   ]);
 }
 
-/** What the create of a meeting sends besides its fields: its links. */
-export function meetingCreated({ links = [] }: MeetingUpdate): Outcome<Created<readonly Link[]>> {
-  return linksCreated(links, meetingLinks);
+/** What the create of a meeting sends besides its fields: its links, and the contacts who attend as links too. */
+export function meetingCreated({ links = [], attendees }: MeetingUpdate): Outcome<Created<readonly Link[]>> {
+  const attending = attendingOf(attendees);
+  return attending.ok ? linksCreated(withContacts(links, attending.value.contacts), meetingLinks) : attending;
 }

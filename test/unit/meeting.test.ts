@@ -22,11 +22,13 @@ const record = (properties: Record<string, string | null>) => ({
   createdAt: '2026-01-02T03:04:05.000Z',
   updatedAt: '2026-01-03T03:04:05.000Z',
 });
+const user = (id: string) => ({ ref: { objectType: 'user', id } });
+const contact = (id: string) => ({ ref: { objectType: 'contact', id } });
 const start = '2026-02-01T09:00:00.000Z';
 const end = '2026-02-01T10:00:00.000Z';
 
 describe('meetingOf', () => {
-  it('maps every field, the custom fields and the links, with no attendees and no all-day flag', () => {
+  it('maps every field, the custom fields, the links and who attends, with no all-day flag', () => {
     const links = [{ objectType: 'contact', id: '31' }] as const;
     const meeting = meetingOf(
       record({
@@ -37,6 +39,7 @@ describe('meetingOf', () => {
         hs_meeting_start_time: start,
         hs_meeting_end_time: end,
         hs_meeting_location: 'Room 4',
+        hs_attendee_owner_ids: '77;78',
         region: 'North',
       }),
       view,
@@ -54,7 +57,11 @@ describe('meetingOf', () => {
       endAt: end,
       allDay: false,
       location: 'Room 4',
-      attendees: [],
+      attendees: [
+        { ref: { objectType: 'user', id: '77' } },
+        { ref: { objectType: 'user', id: '78' } },
+        { ref: { objectType: 'contact', id: '31' } },
+      ],
       customFields: { region: { type: 'text', value: 'North' } },
       links,
     });
@@ -86,7 +93,7 @@ describe('meetingProperties', () => {
       endAt: end,
       allDay: false,
       location: 'Room 4',
-      attendees: [],
+      attendees: [user('77'), user('78'), user('77'), contact('31')],
       customFields: { region: { type: 'text', value: 'South' } },
       links: [{ objectType: 'contact', id: '31' }],
     });
@@ -100,6 +107,7 @@ describe('meetingProperties', () => {
         hs_meeting_start_time: start,
         hs_meeting_end_time: end,
         hs_meeting_location: 'Room 4',
+        hs_attendee_owner_ids: '77;78',
         region: 'South',
       },
     });
@@ -114,6 +122,21 @@ describe('meetingProperties', () => {
 });
 
 describe('meetingCreated', () => {
+  it('links the contacts who attend, each once', () => {
+    const links = [{ objectType: 'contact', id: '31' }];
+    const got = meetingCreated(write({ links, attendees: [contact('31'), contact('32'), user('77')] }));
+    expect(got.ok && got.value.associations.map(({ id }) => id)).toEqual(['31', '32']);
+  });
+
+  it.each([
+    ['an address without a record', { email: 'guest@example.com' }],
+    ['a lead', { ref: { objectType: 'lead', id: '5' } }],
+    ['an answer', { ...contact('31'), response: 'accepted' }],
+  ])('refuses an attendee that is %s', (_, attendee) => {
+    const got = meetingCreated(write({ attendees: [user('77'), attendee] }));
+    expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'attendees.1' }] } });
+  });
+
   it('links the meeting with the default type of each object and sets nothing else', () => {
     const links = [
       { objectType: 'contact', id: '31' },
