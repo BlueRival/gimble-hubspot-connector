@@ -9,7 +9,9 @@ const version = hubspot.configure({}).versions['2026-09'];
 const features = version?.features ?? {};
 const most = (got: Awaited<ReturnType<typeof narrow>>) =>
   got.ok
-    ? [got.value.note, got.value.task, got.value.call, got.value.meeting].map((activity) => activity?.maxLinks?.lead)
+    ? [got.value.note, got.value.task, got.value.call, got.value.meeting, got.value.email].map(
+        (activity) => activity?.maxLinks?.lead,
+      )
     : got;
 /** Refuses the requests for one kind of record, and answers every other with an empty page. */
 const refusing = (path: string, code: ErrorCode): HttpClient => {
@@ -40,7 +42,7 @@ describe('narrow', () => {
     'leaves out leads and the links to them when the CRM answers a request for leads with %s, and nothing else',
     async (code) => {
       const got = await narrow(callContext(refusing('leads', code)), features);
-      expect(most(got)).toEqual([0, 0, 0, 0]);
+      expect(most(got)).toEqual([0, 0, 0, 0, 0]);
       const { lead: _, ...others } = features;
       expect(got.ok && Object.keys(got.value).toSorted()).toEqual(Object.keys(others).toSorted());
     },

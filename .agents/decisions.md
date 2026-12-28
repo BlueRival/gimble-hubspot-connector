@@ -117,8 +117,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `at`, a meeting, where it is the start, and an email, where it is the email's `at`, and returns the links it sent
     without reading them back. Links are read with one batch association read per linked object, all pages, in paths
     that use object type ids (`0-1` contacts, `0-2` companies, `0-3` deals, `0-136` leads). Leads exist only on some
-    plans, so `narrow` asks for one lead: when HubSpot refuses, the connection has no leads, and `maxLinks.lead` is 0 on notes, tasks, calls and
-    meetings. A read of the links to leads that is refused for a missing permission counts as no links. `narrow` also asks for one email: a key without
+    plans, so `narrow` asks for one lead: when HubSpot refuses, the connection has no leads, and `maxLinks.lead` is 0 on notes, tasks, calls,
+    meetings and emails. A read of the links to leads that is refused for a missing permission counts as no links. `narrow` also asks for one email: a key without
     `sales-email-read` gets 403, and the connection then has no emails. No engagement
     has a search field, so none has `search`.
   - Bodies of notes, tasks, calls and meetings (core's `fields/html.ts`): HubSpot keeps HTML (settled 2026-12-24: `a < b` came back
@@ -167,8 +167,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     (settled 2026-12-24). The field definitions name `hs_email_headers` as backing `from`, and the two recipient
     properties as writable although HubSpot marks them read-only, because it works them out from the headers and core
     makes a field whose backing properties are all read-only unwritable. `hs_email_status` and the other email properties are custom fields of
-    the account. Links to contacts, companies and deals (type ids 198, 186, 210), not to leads: the
-    vendor's list of association types has none from an email to a lead.
+    the account. Links to contacts, companies, deals and leads (type ids 198, 186, 210, 599). The
+    vendor's list of association types has none from an email to a lead; the account names 599, and a link was made with
+    the email, read, removed and made again (settled 2026-12-28).
   - Requests ask for every property key of the object from the field cache, because the vendor returns only a default
     set otherwise.
 - Sync: no modified-since list parameter. `list` with `modifiedSince` uses search filtered on the last-modified

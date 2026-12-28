@@ -858,7 +858,6 @@
         "deletion": "recoverable",
         "maxLinks": {
           "user": 0,
-          "lead": 0,
           "pipeline": 0,
           "task": 0,
           "call": 0,

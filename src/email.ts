@@ -26,7 +26,7 @@ export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUp
 });
 
 /**
- * What emails support. An email links only to contacts, companies and deals. Its time is
+ * What emails support. An email links only to contacts, companies, deals and leads. Its time is
  * required, because `hs_timestamp` is. The sender and recipients are written together as the email's headers, so
  * they are given when the email is logged.
  */
@@ -36,7 +36,7 @@ export const emailFeatures: FeatureOf<'email'> = {
   customFields: true,
   optimisticConcurrency: false,
   deletion: 'recoverable',
-  maxLinks: { user: 0, lead: 0, pipeline: 0, task: 0, call: 0, meeting: 0, note: 0, email: 0 },
+  maxLinks: { user: 0, pipeline: 0, task: 0, call: 0, meeting: 0, note: 0, email: 0 },
   fields: {
     subject: readWrite,
     body: readWrite,

@@ -184,7 +184,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   required on create and cannot be cleared. HubSpot keeps no attendees and no all-day flag: a meeting reads with
   `allDay` false and no attendees, and a write may give them only as `false` and an empty list. A meeting with no end
   time reads as ending when it starts. HubSpot's meeting outcome is the custom field `hs_meeting_outcome`.
-- Emails: the same operations as notes. An email links to contacts, companies and deals, not to leads. An email's `at` is required on create. `direction` is
+- Emails: the same operations as notes, with the same links. An email's `at` is required on create. `direction` is
   `outbound` for an email sent or logged from HubSpot and `inbound` for a reply; a forwarded email has no direction.
   `from`, `to` and `cc` are written once, when the email is created, as the email's headers. HubSpot
   gives the recipients back in lower case, each address once. The send
