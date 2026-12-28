@@ -99,7 +99,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     has the probability of its stage, whatever is written (16 of 16), so that is what is sent. HubSpot also
     replaces a probability of 0 that comes with the move of a lost deal, when the deal had another one before, so that 0
     is sent in a second write. `source`
-    is not declared. Search is by name, `dealname` `EQ`.
+    is `hs_analytics_source` ("Original Traffic Source"), read only: HubSpot marks it writable and keeps a value written
+    later, but empties one sent with a new deal within two seconds (settled 2026-12-28). Search is by name, `dealname` `EQ`.
   - Links in an update (`relink.ts`): the fields are written first, or the record is read when there are none, so a
     missing record is `not_found` before any link changes. Then the associations of the record are read and changed, and
     the record is read again. For links to many (a deal's contacts, an activity's `links`) the missing ones are made

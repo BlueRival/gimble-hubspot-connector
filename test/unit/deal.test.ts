@@ -137,6 +137,13 @@ describe('dealOf', () => {
   });
 });
 
+describe('the source of a deal', () => {
+  it('is the original traffic source, and absent while HubSpot has none', () => {
+    const [known, none] = ['PAID_SEARCH', ''].map((value) => dealOf(record({ hs_analytics_source: value }), view));
+    expect([known?.source, 'source' in (none ?? {})]).toEqual(['PAID_SEARCH', false]);
+  });
+});
+
 describe('dealProperties', () => {
   it('sends the fields, with the close date as noon of the day in the time zone of the account', () => {
     const changes = update({
