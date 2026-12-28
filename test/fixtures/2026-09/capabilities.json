@@ -446,7 +446,7 @@
             "clearable": true
           },
           "source": {
-            "readable": false,
+            "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false

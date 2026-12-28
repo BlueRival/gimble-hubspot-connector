@@ -21,7 +21,8 @@
           "hs_object_id": "901",
           "region": "West",
           "hs_deal_stage_probability": "0.35",
-          "closed_lost_reason": "Price"
+          "closed_lost_reason": "Price",
+          "hs_analytics_source": "PAID_SEARCH"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",

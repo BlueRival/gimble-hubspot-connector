@@ -206,7 +206,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 - An update reads the record afterwards, because HubSpot answers with the changed fields only.
 - A custom field that is a list without options, such as `hs_all_contact_vids`, has the type `unsupported`.
 - A deal's `probability` changes to that of the stage when the deal moves, unless the update gives one. It cannot be
-  emptied. A deal's source is not read into the unified fields; HubSpot's own fields for it are among the custom fields.
+  emptied. `source` is HubSpot's original traffic source, read only: HubSpot takes it from the deal's contacts.
 - Notes, tasks, calls and meetings: HubSpot keeps the text as HTML. `body` is that text without the tags, and
   `bodyHtml`, read only, is the HTML as HubSpot gives it. Clean it before you show it on a page. Writing `body` replaces
   the HTML, formatting included. The same holds for the value of a custom rich text property.

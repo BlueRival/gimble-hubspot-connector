@@ -35,6 +35,12 @@ const textProperties = {
   lostReason: 'closed_lost_reason',
 } as const;
 
+/**
+ * "Original Traffic Source", which HubSpot takes from the contact with the earliest activity. It is only read: a value
+ * sent with a new deal is gone within two seconds (seen on 2026-12-28).
+ */
+const sourceProperty = 'hs_analytics_source';
+
 /** From 0 to 1. HubSpot sets it to that of the stage when a deal moves and the write does not give it. */
 const probabilityProperty = 'hs_deal_stage_probability';
 
@@ -57,6 +63,7 @@ export const dealUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   ...cleared,
   [currencyProperty]: 'amount',
+  [sourceProperty]: 'source',
   [probabilityProperty]: 'probability',
   createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
@@ -102,6 +109,7 @@ export function dealOf(record: VendorRecord, view: View, linked: DealLinks = not
     ...nowhere,
     ...texts(properties, textProperties),
     ...links,
+    ...entry('source', text(properties, sourceProperty)),
     ...entry('amount', amountOf(properties, view)),
     ...entry('probability', probabilityOf(properties)),
     ...entry('closeDate', dayIn(closing, view.settings.timeZone)),

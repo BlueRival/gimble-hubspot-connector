@@ -12,7 +12,7 @@ import {
   type ObjectHandler,
   type Outcome,
 } from '@gimble/server/connector';
-import { readOnly, readWrite, unreadable } from './features.js';
+import { readOnly, readWrite } from './features.js';
 import { dealContacts, dealToCompany, dealToContact, type Links, primaryDealCompanies } from './links.js';
 import { dealName, dealOf, type DealLinks, dealProperties } from './map/deal.js';
 import { entry } from './map/record.js';
@@ -169,7 +169,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     lostReason: readWrite,
     companyId: readWrite,
     ownerId: readWrite,
-    source: unreadable,
+    source: readOnly,
     pipelineId: { ...readWrite, clearable: false },
     stageId: { ...readWrite, clearable: false },
     outcome: readOnly,
