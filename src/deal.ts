@@ -5,13 +5,7 @@
 // contact", 5 "Deal to primary company")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
 import type { Deal, DealCreate, DealUpdate, Pipeline, RemoteId, SearchQuery, UpdateOptions } from '@gimble/core';
-import {
-  type CallContext,
-  type FeatureOf,
-  normalizeName,
-  type ObjectHandler,
-  type Outcome,
-} from '@gimble/core/connector';
+import { type CallContext, type FeatureOf, normalizeName, type Outcome } from '@gimble/core/connector';
 import { readOnly, readWrite } from './features.js';
 import { dealContacts, dealToCompany, dealToContact, type Links, primaryDealCompanies } from './links.js';
 import { dealName, dealOf, type DealLinks, dealProperties } from './map/deal.js';
@@ -151,7 +145,7 @@ async function update(ctx: CallContext, id: RemoteId, edit: Edit): Promise<Outco
   return now.ok ? move(ctx, id, { now: now.value, every: every.value, place: place.value, edit }) : now;
 }
 
-export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = { ...base, create, update };
+export const deals: typeof base = { ...base, create, update };
 
 /** What deals support. */
 export const dealFeatures: FeatureOf<'deal'> = {

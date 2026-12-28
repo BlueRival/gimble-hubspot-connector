@@ -31,6 +31,7 @@ import { leadToContact, type Links, primaryContacts, primaryLeadDeals } from './
 import { type LeadPerson, leadText } from './map/contact.js';
 import { isConverted, type LeadLinks, leadName, leadOf, leadProperties } from './map/lead.js';
 import { entry } from './map/record.js';
+import { convertLead } from './lead-convert.js';
 import { leadsByPerson } from './lead-search.js';
 import { objectHandler, type Matcher, type ObjectSpec, searchBy } from './object.js';
 import { peopleOf } from './people.js';
@@ -191,7 +192,7 @@ async function search(ctx: CallContext, query: SearchQuery): Promise<Outcome<Pag
   return leadsByPerson(ctx, query, (matcher, page) => searchLeads(ctx, matcher, page));
 }
 
-export const leads: LeadHandler = { ...base, create, update, search };
+export const leads: LeadHandler = { ...base, create, update, search, convert: convertLead };
 
 /** What leads support. */
 export const leadFeatures: FeatureOf<'lead'> = {

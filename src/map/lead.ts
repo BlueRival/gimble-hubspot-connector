@@ -4,6 +4,7 @@
 import { Lead, type LeadUpdate } from '@gimble/core';
 import type { Outcome } from '@gimble/core/connector';
 import { type LeadPerson, nameOf } from './contact.js';
+import type { VendorPipeline } from '../vendor/pipeline.js';
 import type { VendorRecord } from '../vendor/record.js';
 import type { UnifiedProperties } from './fields.js';
 import {
@@ -51,6 +52,18 @@ export const leadUnified: UnifiedProperties = {
   hs_lastmodifieddate: 'updatedAt',
   hs_object_id: 'id',
 };
+
+export const leadPipeline = 'hs_pipeline';
+export const leadStage = 'hs_pipeline_stage';
+
+/** The stages of the lead's pipeline that count as converted, in order. HubSpot marks them in their metadata. */
+export function convertedStages(every: readonly VendorPipeline[], properties: Properties): readonly string[] {
+  const own = every.find(({ id }) => id === properties[leadPipeline]);
+  const qualified = (own?.stages ?? []).filter(({ metadata, archived }) => {
+    return metadata['leadState'] === 'QUALIFIED' && !archived;
+  });
+  return qualified.sort((one, other) => one.displayOrder - other.displayOrder).map(({ id }) => id);
+}
 
 /** What a lead links to: the person its primary contact is, and the ids of that contact and of its primary deal. */
 export interface LeadLinks {

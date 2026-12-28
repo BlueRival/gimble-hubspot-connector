@@ -1,0 +1,207 @@
+{
+  "source": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/leads/guide",
+  "operation": "convert",
+  "input": {
+    "id": "801",
+    "input": {
+      "contact": {
+        "mode": "create"
+      },
+      "company": {
+        "mode": "existing",
+        "id": "501"
+      }
+    }
+  },
+  "expect": {
+    "ok": true
+  },
+  "request": {
+    "method": "GET",
+    "url": "https://api.hubapi.com/crm/objects/2026-09/leads/801",
+    "query": {
+      "properties": "hs_pipeline,hs_pipeline_stage"
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "id": "801",
+        "properties": {
+          "hs_pipeline": "lead-pipeline-id",
+          "hs_pipeline_stage": "new-stage-id",
+          "hs_object_id": "801",
+          "createdate": "2026-01-02T03:04:05.000Z",
+          "hs_lastmodifieddate": "2026-02-03T04:05:06.000Z"
+        },
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "updatedAt": "2026-02-03T04:05:06.000Z",
+        "archived": false
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "results": [
+          {
+            "id": "lead-pipeline-id",
+            "label": "Lead pipeline",
+            "displayOrder": 0,
+            "archived": false,
+            "stages": [
+              {
+                "id": "new-stage-id",
+                "label": "New",
+                "displayOrder": 0,
+                "metadata": {
+                  "isClosed": "false",
+                  "leadState": "NEW"
+                },
+                "archived": false
+              },
+              {
+                "id": "attempting-stage-id",
+                "label": "Attempting",
+                "displayOrder": 1,
+                "metadata": {
+                  "isClosed": "false",
+                  "leadState": "IN_PROGRESS"
+                },
+                "archived": false
+              },
+              {
+                "id": "connected-stage-id",
+                "label": "Connected",
+                "displayOrder": 2,
+                "metadata": {
+                  "isClosed": "false",
+                  "leadState": "IN_PROGRESS"
+                },
+                "archived": false
+              },
+              {
+                "id": "qualified-stage-id",
+                "label": "Qualified",
+                "displayOrder": 3,
+                "metadata": {
+                  "isClosed": "true",
+                  "leadState": "QUALIFIED"
+                },
+                "archived": false
+              },
+              {
+                "id": "unqualified-stage-id",
+                "label": "Unqualified",
+                "displayOrder": 4,
+                "metadata": {
+                  "isClosed": "true",
+                  "leadState": "UNQUALIFIED"
+                },
+                "archived": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "status": "COMPLETE",
+        "results": [
+          {
+            "from": {
+              "id": "801"
+            },
+            "to": [
+              {
+                "toObjectId": "901",
+                "associationTypes": [
+                  {
+                    "category": "HUBSPOT_DEFINED",
+                    "typeId": 578,
+                    "label": "Primary"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "startedAt": "2026-02-03T04:05:06.000Z",
+        "completedAt": "2026-02-03T04:05:06.100Z"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "status": "COMPLETE",
+        "results": [],
+        "startedAt": "2026-02-03T04:05:06.000Z",
+        "completedAt": "2026-02-03T04:05:06.100Z"
+      }
+    },
+    {
+      "status": 201,
+      "body": {
+        "status": "COMPLETE",
+        "results": [
+          {
+            "fromObjectTypeId": "0-136",
+            "fromObjectId": 801,
+            "toObjectTypeId": "0-2",
+            "toObjectId": 501,
+            "labels": [
+              "Primary"
+            ]
+          }
+        ],
+        "startedAt": "2026-02-03T04:05:06.000Z",
+        "completedAt": "2026-02-03T04:05:06.100Z"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "status": "COMPLETE",
+        "results": [
+          {
+            "from": {
+              "id": "901"
+            },
+            "to": [
+              {
+                "toObjectId": "501",
+                "associationTypes": [
+                  {
+                    "category": "HUBSPOT_DEFINED",
+                    "typeId": 1,
+                    "label": "Primary"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "startedAt": "2026-02-03T04:05:06.000Z",
+        "completedAt": "2026-02-03T04:05:06.100Z"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "id": "801",
+        "properties": {
+          "hs_pipeline": "lead-pipeline-id",
+          "hs_pipeline_stage": "qualified-stage-id",
+          "hs_object_id": "801",
+          "createdate": "2026-01-02T03:04:05.000Z",
+          "hs_lastmodifieddate": "2026-02-03T04:05:06.000Z"
+        },
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "updatedAt": "2026-02-03T04:05:06.000Z",
+        "archived": false
+      }
+    }
+  ]
+}
