@@ -21,13 +21,13 @@ function matcherOf({ field, value }: SearchQuery): Matcher {
     const domain = normalizeDomain(value);
     const values = [domain, `www.${domain}`];
     return {
-      anyOf: [{ propertyName: 'domain', operator: 'IN', values }],
+      groups: [[{ propertyName: 'domain', operator: 'IN', values }]],
       matches: ({ properties }) => normalizeDomain(properties['domain'] ?? '') === domain,
     };
   }
   const name = normalizeName(value);
   return {
-    anyOf: [{ propertyName: 'name', operator: 'EQ', value: name }],
+    groups: [[{ propertyName: 'name', operator: 'EQ', value: name }]],
     matches: ({ properties }) => normalizeName(properties['name'] ?? '') === name,
   };
 }
