@@ -200,7 +200,8 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 - Converting a lead: HubSpot has no call for it, so the connector makes the company and the deal, links them to the lead and its contact, and
   then moves the lead to the first qualified stage of its pipeline. If a step fails, the error's `partial` names what was made.
   A lead converts into its own contact only. A company to create is the one the lead already links to, else a new one with the
-  lead's `companyName` and `website`; a lead with neither is refused before anything is written. The contact gets the company too when it has none.
+  lead's `companyName` and `website`; a lead without
+  a linked company and without a `companyName` is refused before anything is written. The contact gets the company too when it has none.
 - Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `companyId` is the
   deal's primary company and `contactIds` are all its contacts; writing
   `contactIds` in an update makes them exactly the ones given. HubSpot keeps the
