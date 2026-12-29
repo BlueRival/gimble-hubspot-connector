@@ -153,9 +153,12 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `hs_timestamp` too, because the docs ask for the two to match; a read with no start time uses `hs_timestamp`, then
     the creation time. `hs_meeting_end_time` is `endAt`; a read with no end time uses the start. `subject`, `ownerId`
     and `startAt` are required on create because the docs mark their properties required, and `endAt` because the
-    unified model requires it; none of the four is clearable. HubSpot has no attendees and no all-day property, so
-    `attendees` and `allDay` are listed unreadable and never writable: reads give an empty list and `false`, and core
-    lets a write through only with those empty values. `hs_meeting_outcome` and the other meeting properties are custom
+    unified model requires it; none of the four is clearable. HubSpot has no all-day property, so
+    `allDay` is listed unreadable and never writable: a read gives `false`, and core lets a write through only with that
+    value. `attendees` are the users in `hs_attendee_owner_ids` and every linked contact, because the read-only
+    `hs_all_attendee_emails` lists both (settled 2026-12-28). A contact who attends is written as a link: `attendees`
+    alone replaces the linked contacts, and with `links` they are added to them. An attendee without a user or a
+    contact, or with an answer, is `validation_failed`: `hs_guest_emails` is read-only. `hs_meeting_outcome` and the other meeting properties are custom
     fields of the account. Links to contacts, companies, deals and leads (type
     ids 200, 188, 212, 601).
   - email: `emails` (`0-49`). `hs_email_subject` is `subject`, `hs_email_text` is `body`, `hs_email_html` is

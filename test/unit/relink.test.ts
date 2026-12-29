@@ -5,6 +5,7 @@ import {
   ContactUpdate,
   DealUpdate,
   LoggedEmailUpdate,
+  MeetingUpdate,
   NoteUpdate,
   RemoteId,
 } from '@gimble/server';
@@ -14,6 +15,7 @@ import { companies } from '../../src/company.js';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
 import { emails } from '../../src/email.js';
+import { meetings } from '../../src/meeting.js';
 import { notes } from '../../src/note.js';
 import { callContext, fakeHttp } from './http.js';
 
@@ -176,6 +178,46 @@ describe('changing every link', () => {
     const changes = LoggedEmailUpdate.parse({ links: [{ objectType: 'task', id: '5' }] });
     const got = await emails.update?.(callContext(http), id, { changes, options: {} });
     expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'links.0' }] } });
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('the attendees of a meeting', () => {
+  const change = async (changes: object, answers: readonly object[]) => {
+    const { http, sent } = fakeHttp([record, ...answers, record, nothing, nothing, nothing, nothing]);
+    const edit = { changes: MeetingUpdate.parse(changes), options: {} };
+    const got = await meetings.update?.(callContext(http), id, edit);
+    return { got, sent: sentTo(sent).slice(0, answers.length + 1) };
+  };
+  const attendees = [{ ref: { objectType: 'user', id: '77' } }, { ref: { objectType: 'contact', id: '2' } }];
+
+  it('replace the linked contacts when they are given alone, and leave the other links', async () => {
+    const { got, sent } = await change({ attendees }, [linked(to('1', type(200))), done, done]);
+    expect(got?.ok).toBe(true);
+    expect(sent).toEqual([
+      ['PATCH objects/meetings/901', { properties: { hs_attendee_owner_ids: '77' } }],
+      ['POST associations/0-47/0-1/batch/read', { inputs: [{ id: '901' }] }],
+      ['POST associations/0-47/0-1/batch/create', one('2', [200])],
+      ['POST associations/0-47/0-1/batch/archive', { inputs: [{ from: { id: '901' }, to: [{ id: '1' }] }] }],
+    ]);
+  });
+
+  it('are linked together with the links when both are given', async () => {
+    const links = [{ objectType: 'contact', id: '1' }];
+    const { sent } = await change({ attendees, links }, [linked(to('1', type(200))), done, nothing, nothing, nothing]);
+    expect(sent.slice(2).map(([call]) => call)).toEqual([
+      'POST associations/0-47/0-1/batch/create',
+      'POST associations/0-47/0-2/batch/read',
+      'POST associations/0-47/0-3/batch/read',
+      'POST associations/0-47/0-136/batch/read',
+    ]);
+  });
+
+  it('change nothing when one of them cannot be written', async () => {
+    const { http, sent } = fakeHttp([]);
+    const changes = MeetingUpdate.parse({ attendees: [{ email: 'guest@example.com' }] });
+    const got = await meetings.update?.(callContext(http), id, { changes, options: {} });
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'attendees.0' }] } });
     expect(sent).toEqual([]);
   });
 });

@@ -5,9 +5,28 @@ import type { Meeting, MeetingCreate, MeetingUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
 import { readOnly, readWrite, unreadable } from './features.js';
 import { type Link, linkedRecords } from './links.js';
-import { meetingCreated, meetingLinks, meetingOf, meetingProperties } from './map/meeting.js';
+import { contactObject, meetingCreated, meetingLinks, meetingOf, meetingProperties } from './map/meeting.js';
 import { objectHandler } from './object.js';
-import { activityRelinks } from './relink.js';
+import { attendingOf, withContacts } from './map/attendees.js';
+import { activityRelinks, type Relinks } from './relink.js';
+
+const relinksOf = activityRelinks(meetingLinks);
+
+/**
+ * The changes to the links of a meeting. The contacts who attend are links: attendees given alone replace the linked
+ * contacts and leave the other links, and given together with links they are added to them.
+ */
+const relinks: Relinks<MeetingUpdate> = ({ links, attendees }, clear) => {
+  const attending = attendingOf(attendees);
+  if (!attending.ok) return attending;
+  const { contacts } = attending.value;
+  if (links !== undefined || attendees === undefined)
+    return relinksOf({ links: links && withContacts(links, contacts) }, clear);
+  const every = relinksOf({ links: contacts }, clear);
+  if (!every.ok) return every;
+  const toContacts = every.value.filter(({ relation }) => relation.to === contactObject);
+  return { ok: true, value: toContacts.map((relink) => ({ ...relink, field: 'attendees' })) };
+};
 
 const { listDeleted: _, ...handlers } = objectHandler<Meeting, MeetingCreate, MeetingUpdate, readonly Link[]>({
   objectType: 'meeting',
@@ -17,7 +36,7 @@ const { listDeleted: _, ...handlers } = objectHandler<Meeting, MeetingCreate, Me
   read: meetingOf,
   properties: meetingProperties,
   created: meetingCreated,
-  relinks: activityRelinks(meetingLinks),
+  relinks,
 });
 
 /** HubSpot does not list deleted meetings: "not yet supported for object type 0-47" (seen on 2026-12-23). */
@@ -28,8 +47,8 @@ const required = { readable: true, writable: 'always', requiredOnCreate: true, c
 
 /**
  * What meetings support. A meeting links only to contacts, companies, deals and leads.
- * Its title, owner and start are required, because HubSpot requires them. HubSpot keeps no attendees and no all-day
- * flag, so a write may give them only empty.
+ * Its title, owner and start are required, because HubSpot requires them. HubSpot keeps no all-day
+ * flag, so a write may give it only as false.
  */
 export const meetingFeatures: FeatureOf<'meeting'> = {
   modifiedSince: 'best_effort',
@@ -47,7 +66,7 @@ export const meetingFeatures: FeatureOf<'meeting'> = {
     endAt: required,
     allDay: unreadable,
     location: readWrite,
-    attendees: unreadable,
+    attendees: { ...readWrite, clearable: false },
     links: { readable: true, writable: 'always', requiredOnCreate: true, clearable: false },
   },
 };
