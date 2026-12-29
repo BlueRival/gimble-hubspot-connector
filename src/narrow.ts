@@ -2,8 +2,8 @@
 // https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes (leads need a paid plan)
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/leads/get-leads
 // https://developers.hubspot.com/docs/api-reference/latest/crm/activities/emails/guide
-import type { ErrorCode } from '@gimble/server';
-import type { CallContext, FeatureOf, HttpRequest, ObjectFeatures, Outcome } from '@gimble/server/connector';
+import type { ErrorCode } from '@gimble/core';
+import type { CallContext, FeatureOf, HttpRequest, ObjectFeatures, Outcome } from '@gimble/core/connector';
 import { objectsUrl } from './api.js';
 import { classify } from './classify.js';
 import { RecordPage } from './vendor/record.js';

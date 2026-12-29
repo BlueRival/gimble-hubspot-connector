@@ -1,7 +1,7 @@
 // Days and moments. HubSpot keeps the close date of a deal as a moment, and shows it "based on the time zone of the
 // user viewing the record". The day is taken in the time zone of the account. Written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/properties/guide (datetime properties)
-import { LocalDate } from '@gimble/server';
+import { LocalDate } from '@gimble/core';
 
 function zoneFormat(timeZone: string) {
   try {

@@ -2,7 +2,7 @@
 // found first, then their leads. Written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm ("IN": at most 100 values)
 // That leads can be searched by `hs_primary_contact_id` was seen on an account on 2026-12-28.
-import type { Lead, Page, SearchQuery } from '@gimble/server';
+import type { Lead, Page, SearchQuery } from '@gimble/core';
 import {
   type CallContext,
   decodeCursor,
@@ -10,7 +10,7 @@ import {
   normalizeEmail,
   type Outcome,
   phoneDigits,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { z } from 'zod';
 import { objectsUrl } from './api.js';
 import { contactMatcher } from './contact.js';

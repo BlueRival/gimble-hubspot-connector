@@ -4,8 +4,8 @@
 // request"; when one type is deleted "the records will still be associated"; "only one can be the primary company")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/batch/ and there
 // the pages create-associations-labeled (207 with `errors`), delete-associations and delete-association-labels
-import type { ErrorCode, JsonValue } from '@gimble/server';
-import type { CallContext, HttpRequest, Outcome } from '@gimble/server/connector';
+import type { ErrorCode, JsonValue } from '@gimble/core';
+import type { CallContext, HttpRequest, Outcome } from '@gimble/core/connector';
 import { associationsUrl } from './api.js';
 import { classify } from './classify.js';
 import { associatedWith, isType, type Link, type LinkSource, type LinkTarget, type Relation } from './links.js';

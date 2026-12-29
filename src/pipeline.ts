@@ -1,8 +1,8 @@
 // Pipelines and their stages can only be read. Written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/pipelines/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/pipelines/get-pipelines ("without paging")
-import type { ListQuery, Page, Pipeline, RemoteId } from '@gimble/server';
-import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/server/connector';
+import type { ListQuery, Page, Pipeline, RemoteId } from '@gimble/core';
+import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { pipelinesUrl } from './api.js';
 import { classify, messages } from './classify.js';
 import { readOnly } from './features.js';

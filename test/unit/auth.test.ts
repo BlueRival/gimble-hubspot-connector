@@ -1,4 +1,4 @@
-import { fail } from '@gimble/server/connector';
+import { fail } from '@gimble/core/connector';
 import { describe, expect, it, vi } from 'vitest';
 import { authFor } from '../../src/auth.js';
 import { manifest } from '../../src/manifest.js';

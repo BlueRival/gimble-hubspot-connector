@@ -1,5 +1,5 @@
-import { type Deal, DealCreate, DealUpdate, FieldDefinition, RemoteId } from '@gimble/server';
-import { type FieldCache, fail, type Outcome, TenantSettings } from '@gimble/server/connector';
+import { type Deal, DealCreate, DealUpdate, FieldDefinition, RemoteId } from '@gimble/core';
+import { type FieldCache, fail, type Outcome, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { deals } from '../../src/deal.js';
 import { dealOf, dealProperties, dealUnified } from '../../src/map/deal.js';

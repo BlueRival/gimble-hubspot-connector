@@ -1,5 +1,5 @@
-import { FieldDefinition, ListQuery, RemoteId } from '@gimble/server';
-import { type CallContext, fail, type HttpClient, TenantSettings } from '@gimble/server/connector';
+import { FieldDefinition, ListQuery, RemoteId } from '@gimble/core';
+import { type CallContext, fail, type HttpClient, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { callContext, fakeHttp } from './http.js';

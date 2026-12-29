@@ -3,8 +3,8 @@
 // pipeline, dealstage and hubspot_owner_id)
 // https://knowledge.hubspot.com/properties/hubspots-default-deal-properties (the close date is "the day the deal is
 // expected to close, or was closed"; the amount is in the currency of the deal)
-import { CurrencyCode, Deal, type DealUpdate, Money, type StageOutcome } from '@gimble/server';
-import type { Outcome } from '@gimble/server/connector';
+import { CurrencyCode, Deal, type DealUpdate, Money, type StageOutcome } from '@gimble/core';
+import type { Outcome } from '@gimble/core/connector';
 import type { VendorRecord } from '../vendor/record.js';
 import type { UnifiedProperties } from './fields.js';
 import {

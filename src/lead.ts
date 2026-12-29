@@ -16,7 +16,7 @@ import {
   RemoteId,
   type SearchQuery,
   type UpdateOptions,
-} from '@gimble/server';
+} from '@gimble/core';
 import {
   type CallContext,
   fail,
@@ -24,7 +24,7 @@ import {
   type LeadHandler,
   normalizeName,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { leadContacts } from './contact.js';
 import { createOnly, readOnly, readWrite } from './features.js';
 import { leadToContact, type Links, primaryContacts, primaryLeadDeals } from './links.js';

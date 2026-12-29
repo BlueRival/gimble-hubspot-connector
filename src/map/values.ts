@@ -7,7 +7,7 @@ import {
   CustomFieldValue as Value,
   type FieldDefinition,
   type Money,
-} from '@gimble/server';
+} from '@gimble/core';
 import { percentOfShare, shareOfPercent } from './share.js';
 
 /** The value of a property as a custom field value, or undefined when it is empty or does not parse. */

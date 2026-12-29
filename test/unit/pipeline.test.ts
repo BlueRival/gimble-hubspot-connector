@@ -1,4 +1,4 @@
-import { RemoteId } from '@gimble/server';
+import { RemoteId } from '@gimble/core';
 import { describe, expect, it } from 'vitest';
 import { outcomeOf, pipelinesOf } from '../../src/map/pipeline.js';
 import { pipelines, placeOf } from '../../src/pipeline.js';

@@ -5,8 +5,8 @@
 // of the signature: method, address, body and time, HMAC SHA-256 with the client secret, base64; refused after 5
 // minutes; the characters to decode in the address)
 import { createHmac } from 'node:crypto';
-import type { ChangeKind } from '@gimble/server';
-import { type AppChanges, fail, type IncomingRequest, parseJson, sameSecret } from '@gimble/server/connector';
+import type { ChangeKind } from '@gimble/core';
+import { type AppChanges, fail, type IncomingRequest, parseJson, sameSecret } from '@gimble/core/connector';
 import { z } from 'zod';
 import { changesOf } from './map/event.js';
 import type { Options } from './options.js';
