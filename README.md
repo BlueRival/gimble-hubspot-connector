@@ -14,10 +14,6 @@
 
 <br clear="right">
 
-## Status
-
-An early preview at version 0.0.x: the interface will change. It is tested against a HubSpot test account.
-
 ## Setup
 
 There are two ways to link HubSpot accounts:
