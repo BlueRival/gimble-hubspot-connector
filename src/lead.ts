@@ -12,6 +12,7 @@ import {
   type Lead,
   type LeadCreate,
   type LeadUpdate,
+  type Page,
   RemoteId,
   type SearchQuery,
   type UpdateOptions,
@@ -30,7 +31,8 @@ import { leadToContact, type Links, primaryContacts, primaryLeadDeals } from './
 import { type LeadPerson, leadText } from './map/contact.js';
 import { isConverted, type LeadLinks, leadName, leadOf, leadProperties } from './map/lead.js';
 import { entry } from './map/record.js';
-import { objectHandler, type Matcher, type ObjectSpec } from './object.js';
+import { leadsByPerson } from './lead-search.js';
+import { objectHandler, type Matcher, type ObjectSpec, searchBy } from './object.js';
 import { peopleOf } from './people.js';
 import type { VendorRecord } from './vendor/record.js';
 
@@ -59,7 +61,7 @@ async function leadLinks(
 }
 
 /** The HubSpot filter for a search by name, and the test each record it returns must pass to be an exact match. */
-function matcherOf({ value }: SearchQuery): Matcher {
+function nameMatcher({ value }: SearchQuery): Matcher {
   const name = normalizeName(value);
   return {
     groups: [[{ propertyName: leadName, operator: 'EQ', value }]],
@@ -74,7 +76,6 @@ const spec: ObjectSpec<Lead, LeadUpdate, LeadLinks> = {
   links: leadLinks,
   read: leadOf,
   properties: leadProperties,
-  matcherOf,
 };
 const base = objectHandler<Lead, LeadCreate, LeadUpdate, LeadLinks>(spec);
 
@@ -182,12 +183,20 @@ async function update(
   return own ? base.update(ctx, id, { changes, options: { clear: ownClear } }) : base.get(ctx, id, {});
 }
 
-export const leads: LeadHandler = { ...base, create, update };
+const searchLeads = searchBy<Lead, LeadUpdate, LeadLinks>(spec);
+
+/** Searches by the lead's own name, or by the email address or phone number of its primary contact. */
+async function search(ctx: CallContext, query: SearchQuery): Promise<Outcome<Page<Lead>>> {
+  if (query.field === 'name') return searchLeads(ctx, nameMatcher(query), query);
+  return leadsByPerson(ctx, query, (matcher, page) => searchLeads(ctx, matcher, page));
+}
+
+export const leads: LeadHandler = { ...base, create, update, search };
 
 /** What leads support. */
 export const leadFeatures: FeatureOf<'lead'> = {
   modifiedSince: 'best_effort',
-  searchFields: ['name'],
+  searchFields: ['name', 'email', 'phone'],
   searchConsistency: 'eventual',
   customFields: true,
   optimisticConcurrency: false,
