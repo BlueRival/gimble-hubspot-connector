@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.21 - 2026-12-29
+
+- Meetings: `attendees` can be read and written.
+
 ## 0.0.20 - 2026-12-28
 
 - Deals: `source` tells where a deal came from. The custom field `hs_analytics_source` is now this field, and is read only.
