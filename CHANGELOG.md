@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.23 - 2026-12-29
+
+- Leads: search by email and phone.
+
 ## 0.0.22 - 2026-12-29
 
 - Leads: `companyName` and `website` can be read and written.
