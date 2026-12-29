@@ -190,6 +190,18 @@ describe('convertLead', () => {
       answers: [lead, leadPipelines, dealPipelines],
       code: 'validation_failed',
     },
+    {
+      why: 'is to get a deal in a stage when the pipelines cannot be read',
+      input: { deal: { name: 'A', stageId: 'open' } },
+      answers: [lead, leadPipelines, refused],
+      code: 'response_invalid',
+    },
+    {
+      why: 'has a contact that is gone when a company is to be made from it',
+      input: { company: { mode: 'create' } },
+      answers: [...start, none, none],
+      code: 'validation_failed',
+    },
   ])('writes nothing for a lead that $why', async ({ input = {}, answers, code }) => {
     const { got, writes } = await converted(input, answers);
     expect(got).toMatchObject({ ok: false, error: { code } });
@@ -199,6 +211,28 @@ describe('convertLead', () => {
   it('names the stage of the deal by its path in the input', async () => {
     const { got } = await converted({ deal: { name: 'A', stageId: 'gone' } }, [lead, leadPipelines, dealPipelines]);
     expect(got).toMatchObject({ error: { issues: [{ path: 'deal.stageId' }] } });
+  });
+
+  it('makes the deal in the stage it names', async () => {
+    const { got, sent, writes } = await converted({ deal: { name: 'A', stageId: 'open' } }, [
+      lead,
+      leadPipelines,
+      dealPipelines,
+      contact,
+      dealPipelines,
+      { id: '61', properties: { dealname: 'A', dealstage: 'open', pipeline: 'default' } },
+      none,
+      done,
+      lead,
+    ]);
+    expect(got).toEqual({ ok: true, value: { contactId: '31', dealId: '61' } });
+    expect(writes).toEqual([
+      'POST objects/deals',
+      'POST associations/leads/deals/batch/create',
+      'PATCH objects/leads/41',
+    ]);
+    const made = sent.find(({ method, url }) => method === 'POST' && !url.endsWith('/read'));
+    expect(made?.body).toMatchObject({ value: { properties: { dealstage: 'open', pipeline: 'default' } } });
   });
 
   it('names the records it made when a later step fails', async () => {
