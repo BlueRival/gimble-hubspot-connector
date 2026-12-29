@@ -207,7 +207,7 @@ describe('deal handlers', () => {
       associated({ id: '31', typeId: 3 }, { id: '32', typeId: 3 }),
       pipelines,
     ]);
-    const got = await deals.get?.(context(http), id, {});
+    const got = await deals.get(context(http), id, {});
     expect(got).toMatchObject({ ok: true, value: { companyId: '6', contactIds: ['31', '32'], outcome: 'lost' } });
     expect(sent.map(({ url }) => url.replace('https://api.hubapi.com/crm/', ''))).toEqual([
       'objects/2026-09/deals/41',
@@ -220,7 +220,7 @@ describe('deal handlers', () => {
   it('creates a deal in the first open stage of the default pipeline, linked to its company and contacts', async () => {
     const { http, sent } = fakeHttp([pipelines, record()]);
     const changes = DealCreate.parse({ name: 'Renewal', companyId: '6', contactIds: ['31', '32'] });
-    const got = await deals.create?.(context(http), changes);
+    const got = await deals.create(context(http), changes);
     expect(got).toMatchObject({ ok: true, value: { companyId: '6', contactIds: ['31', '32'], outcome: 'open' } });
     const link = (to: string, associationTypeId: number) => ({
       to: { id: to },
@@ -250,7 +250,7 @@ describe('deal handlers', () => {
       none,
       pipelines,
     ]);
-    const got = await deals.update?.(context(http), id, { changes: update({ stageId: 'won' }), options: {} });
+    const got = await deals.update(context(http), id, { changes: update({ stageId: 'won' }), options: {} });
     expect(got).toMatchObject({ ok: true, value: { name: 'Renewal', stageId: 'won', outcome: 'won' } });
     expect(sent[5]?.body).toEqual({
       kind: 'json',
@@ -274,7 +274,7 @@ describe('deal handlers', () => {
     const none = { results: [] };
     const read = [record(), none, none, pipelines];
     const { http, sent } = fakeHttp([pipelines, ...(index === 5 ? read : []), record(), ...read]);
-    await deals.update?.(context(http), id, { changes: update(changes), options: {} });
+    await deals.update(context(http), id, { changes: update(changes), options: {} });
     expect(sent[index]).toMatchObject({ method: 'PATCH' });
     expect(sent[index]?.body).toEqual({ kind: 'json', value: { properties } });
   });
@@ -285,7 +285,7 @@ describe('deal handlers', () => {
     const read = [record(), none, none, pipelines];
     const { http, sent } = fakeHttp([pipelines, lost, none, none, pipelines, record(), ...read, record(), ...read]);
     const changes = update({ stageId: 'sent', probability: '0', name: 'Again' });
-    expect(await deals.update?.(context(http), id, { changes, options: {} })).toMatchObject({ ok: true });
+    expect(await deals.update(context(http), id, { changes, options: {} })).toMatchObject({ ok: true });
     const written = sent.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
     expect(written).toEqual([
       {
@@ -304,7 +304,7 @@ describe('deal handlers', () => {
     const json: typeof http.json = async (request, schema, classifier) =>
       request.method === 'PATCH' ? refused : http.json(request, schema, classifier);
     const edit = { changes: update({ stageId: 'sent', probability: '0' }), options: {} };
-    expect(await deals.update?.(context({ ...http, json }), id, edit)).toEqual(refused);
+    expect(await deals.update(context({ ...http, json }), id, edit)).toEqual(refused);
     expect(sent).toHaveLength(5);
   });
 
@@ -314,14 +314,14 @@ describe('deal handlers', () => {
     const json: typeof http.json = async (request, schema, classifier) =>
       request.url.includes('deals/41') ? refused : http.json(request, schema, classifier);
     const moved = { changes: update({ stageId: 'won' }), options: {} };
-    expect(await deals.update?.(context({ ...http, json }), id, moved)).toEqual(refused);
+    expect(await deals.update(context({ ...http, json }), id, moved)).toEqual(refused);
     expect(sent.map(({ method }) => method)).toEqual(['GET']);
   });
 
   it('does not read the pipelines before an update that moves nothing', async () => {
     const none = { results: [] };
     const { http, sent } = fakeHttp([record(), record(), none, none, pipelines]);
-    await deals.update?.(context(http), id, { changes: update({ name: 'New' }), options: {} });
+    await deals.update(context(http), id, { changes: update({ name: 'New' }), options: {} });
     expect(sent.map(({ method }) => method)).toEqual(['PATCH', 'GET', 'POST', 'POST', 'GET']);
   });
 
@@ -329,7 +329,7 @@ describe('deal handlers', () => {
     const refused = fail('permission_denied', 'No.');
     const { http, sent } = fakeHttp([]);
     const denied = { ...http, json: async () => refused };
-    const got: Outcome<Deal> | undefined = await deals.create?.(context(denied), DealCreate.parse({ name: 'A' }));
+    const got: Outcome<Deal> | undefined = await deals.create(context(denied), DealCreate.parse({ name: 'A' }));
     expect([got, sent]).toEqual([refused, []]);
   });
 
@@ -341,7 +341,7 @@ describe('deal handlers', () => {
       const refused = fail('unavailable', 'Down.', { retryable: true });
       const json: typeof http.json = async (request, schema, classifier) =>
         request.url.includes(part) ? refused : http.json(request, schema, classifier);
-      expect(await deals.get?.(context({ ...http, json }), id, {})).toEqual(refused);
+      expect(await deals.get(context({ ...http, json }), id, {})).toEqual(refused);
     },
   );
 
@@ -349,11 +349,11 @@ describe('deal handlers', () => {
     const moved = { changes: update({ stageId: 'gone' }), options: {} };
     const { http, sent } = fakeHttp([pipelines, pipelines, {}]);
     const got = [
-      await deals.update?.(context(http), id, moved),
-      await deals.create?.(context(http), DealCreate.parse({ name: 'A', stageId: 'gone' })),
-      await deals.update?.(context(http), id, moved),
+      await deals.update(context(http), id, moved),
+      await deals.create(context(http), DealCreate.parse({ name: 'A', stageId: 'gone' })),
+      await deals.update(context(http), id, moved),
     ];
-    expect(got.map((one) => one?.ok === false && one.error.code)).toEqual([
+    expect(got.map((one) => !one.ok && one.error.code)).toEqual([
       'validation_failed',
       'validation_failed',
       'response_invalid',
@@ -363,7 +363,7 @@ describe('deal handlers', () => {
 
   it('creates a deal that links to nothing', async () => {
     const { http, sent } = fakeHttp([pipelines, record()]);
-    const got = await deals.create?.(context(http), DealCreate.parse({ name: 'Renewal' }));
+    const got = await deals.create(context(http), DealCreate.parse({ name: 'Renewal' }));
     expect(got).toMatchObject({ ok: true, value: { contactIds: [] } });
     expect(sent[1]?.body).not.toHaveProperty('value.associations');
   });

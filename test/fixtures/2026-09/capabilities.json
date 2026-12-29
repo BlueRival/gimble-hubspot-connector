@@ -392,7 +392,8 @@
           "update",
           "delete",
           "search",
-          "list_deleted"
+          "list_deleted",
+          "convert"
         ]
       },
       "deal": {

@@ -1,6 +1,6 @@
 {
   "name": "@gimble/hubspot",
-  "version": "0.0.25",
+  "version": "0.0.26",
   "type": "module",
   "description": "The HubSpot connector for Gimble.",
   "homepage": "https://bluerival.com/oss/gimble/hubspot",

@@ -85,7 +85,16 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     within seconds, in both directions (settled 2026-12-26). While `converted` is true,
     `convertedContactId` is the primary contact, `convertedCompanyId` is `hs_primary_company_id`, which HubSpot fills
     some seconds after the link is made, and `convertedDealId` is the primary deal (type 582), read for converted leads
-    only (settled 2026-12-28). `convert` is not declared (no documented conversion). An app needs the leads scopes (see Default scopes).
+    only (settled 2026-12-28). `convert` has no call of its own, so it is made of
+    several (settled 2026-12-28). It reads and checks all it can first: the stage, which is the first one of the lead's pipeline with
+    `leadState` `QUALIFIED` in its metadata (`rejected` when there is none, `conflict` when the lead is in one), the place
+    of the deal, the primary contact and the company. Then it makes the company, links it to the lead (type 580) and, when the contact has no
+    primary company, to the contact (type 1), makes the deal with its contact and company, links it to the lead (type
+    582), and moves the lead last, so that a lead shows as converted only when the rest is there. A failure names the
+    company and the deal it made in `partial`. The contact is always the lead's own, and another one is `unsupported`:
+    HubSpot deleted each lead that got another primary contact, within seconds (3 of 3). Another primary company did not do that.
+    A company to create is the one the lead links to, else one made from the contact's `company` and `website`;
+    without a `company` it is `validation_failed`. `ownerId` goes to the company and the deal that are made. An app needs the leads scopes (see Default scopes).
   - deal: `deals`. `dealname` is `name`, `amount` is `amount`, `pipeline` and `dealstage` are `pipelineId` and `stageId`,
     `hubspot_owner_id` is `ownerId`. `companyId` is the primary company (type id 5) and `contactIds` every contact (type
     id 3), read from associations. `closedate` is a moment:

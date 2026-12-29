@@ -83,6 +83,8 @@ export interface Relation extends Pair {
   readonly typeId: number;
   /** True when HubSpot gives the type to the only record linked, and gives it back when it is taken away. */
   readonly automatic?: true;
+  /** True when HubSpot moves the type itself to the record that gets it last (seen on 2026-12-28). */
+  readonly moves?: true;
 }
 
 /** The id of the primary record of each record. A record's further pages are read only until it is found. */
@@ -120,10 +122,28 @@ export const leadToContact: Relation = { from: 'leads', to: 'contacts', operatio
 export const primaryContacts = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToContact, ids);
 
 /** The guide's default type id for "Lead to primary deal". */
-export const leadToDeal: Relation = { from: 'leads', to: 'deals', operation: 'lead.associations', typeId: 582 };
+export const leadToDeal: Relation = {
+  from: 'leads',
+  to: 'deals',
+  operation: 'lead.associations',
+  typeId: 582,
+  moves: true,
+};
 
 /** The id of the primary deal of each lead. */
 export const primaryLeadDeals = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToDeal, ids);
+
+/** The guide's default type id for "Lead to primary company". */
+export const leadToCompany: Relation = {
+  from: 'leads',
+  to: 'companies',
+  operation: 'lead.associations',
+  typeId: 580,
+  moves: true,
+};
+
+/** The id of the primary company of each lead. */
+export const primaryLeadCompanies = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToCompany, ids);
 
 /** The guide's default type id for "Deal to primary company". */
 export const dealToCompany: Relation = {

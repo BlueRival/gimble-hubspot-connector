@@ -113,7 +113,7 @@ describe('changing every link', () => {
     const found = linked(to('1', type(3)), to('2', type(3), type(40, 'USER_DEFINED')));
     const { http, sent } = fakeHttp([record, found, done, done, record, nothing, nothing, { results: [] }]);
     const changes = DealUpdate.parse({ contactIds: ['2', '3'] });
-    expect((await deals.update?.(callContext(http), id, { changes, options: {} }))?.ok).toBe(true);
+    expect((await deals.update(callContext(http), id, { changes, options: {} })).ok).toBe(true);
     expect(sentTo(sent).slice(2, 4)).toEqual([
       ['POST associations/deals/contacts/batch/create', one('3', [3])],
       ['POST associations/deals/contacts/batch/archive', { inputs: [{ from: { id: '901' }, to: [{ id: '1' }] }] }],
@@ -136,14 +136,14 @@ describe('changing every link', () => {
   it('removes nothing when a new link is refused', async () => {
     const { http, sent } = fakeHttp([record, linked(to('1', type(3))), { results: [], errors: [{ message: 'no' }] }]);
     const changes = DealUpdate.parse({ contactIds: ['3'] });
-    const got = await deals.update?.(callContext(http), id, { changes, options: {} });
+    const got = await deals.update(callContext(http), id, { changes, options: {} });
     expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'contactIds' }] } });
     expect(sent).toHaveLength(3);
   });
 
   it('removes every contact when they are cleared', async () => {
     const { http, sent } = fakeHttp([record, linked(to('1', type(3))), done, record, nothing, nothing, nothing]);
-    await deals.update?.(callContext(http), id, { changes: {}, options: { clear: ['contactIds'] } });
+    await deals.update(callContext(http), id, { changes: {}, options: { clear: ['contactIds'] } });
     expect(sentTo(sent)[2]?.[0]).toBe('POST associations/deals/contacts/batch/archive');
   });
 

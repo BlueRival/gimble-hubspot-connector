@@ -187,7 +187,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   `from`, `to` and `cc` are written once, when the email is created, as the email's headers. HubSpot
   gives the recipients back in lower case, each address once. The send
   status is the custom field `hs_email_status`.
-- Leads: list, list by time of change, list deleted, get, create, update, delete and search by name, email and phone. A lead's names,
+- Leads: list, list by time of change, list deleted, get, create, update, delete, convert and search by name, email and phone. A lead's names,
   job title, email address, phone numbers and address are those of its primary contact, and follow the contact rules.
   Create makes the contact, then the lead named after it; if the lead is refused, the error's `partial` names the
   contact that was made. `leadStatus` is HubSpot's lead label. A lead's
@@ -197,6 +197,11 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   `convertedCompanyId` and `convertedDealId` are the lead's primary contact, company and deal. `companyName` and
   `website` are the text fields Company name and Website URL of the contact. A contact without a company name gives the name of the
   company the lead is linked to, so `companyName` cannot be cleared.
+- Converting a lead: HubSpot has no call for it, so the connector makes the company and the deal, links them to the lead and its contact, and
+  then moves the lead to the first qualified stage of its pipeline. If a step fails, the error's `partial` names what was made.
+  A lead converts into its own contact only. A company to create is the one the lead already links to, else a new one with the
+  lead's `companyName` and `website`; a lead without
+  a linked company and without a `companyName` is refused before anything is written. The contact gets the company too when it has none.
 - Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `companyId` is the
   deal's primary company and `contactIds` are all its contacts; writing
   `contactIds` in an update makes them exactly the ones given. HubSpot keeps the
