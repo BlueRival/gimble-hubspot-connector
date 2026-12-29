@@ -8,8 +8,8 @@ import {
   MeetingUpdate,
   NoteUpdate,
   RemoteId,
-} from '@gimble/server';
-import { fail, type HttpRequest } from '@gimble/server/connector';
+} from '@gimble/core';
+import { fail, type HttpRequest } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { contacts } from '../../src/contact.js';

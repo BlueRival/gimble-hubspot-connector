@@ -2,7 +2,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/get-contacts
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
-import type { Contact, ContactCreate, ContactUpdate, SearchQuery } from '@gimble/server';
+import type { Contact, ContactCreate, ContactUpdate, SearchQuery } from '@gimble/core';
 import {
   type CallContext,
   type FeatureOf,
@@ -10,7 +10,7 @@ import {
   normalizeEmail,
   normalizeName,
   phoneDigits,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { objectsUrl } from './api.js';
 import { classify } from './classify.js';
 import { contactOf, contactProperties, emailsOf, moreEmails, nameOf, personOf } from './map/contact.js';

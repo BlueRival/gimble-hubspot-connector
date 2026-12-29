@@ -4,14 +4,14 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide (3 "Deal to
 // contact", 5 "Deal to primary company")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
-import type { Deal, DealCreate, DealUpdate, Pipeline, RemoteId, SearchQuery, UpdateOptions } from '@gimble/server';
+import type { Deal, DealCreate, DealUpdate, Pipeline, RemoteId, SearchQuery, UpdateOptions } from '@gimble/core';
 import {
   type CallContext,
   type FeatureOf,
   normalizeName,
   type ObjectHandler,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { readOnly, readWrite } from './features.js';
 import { dealContacts, dealToCompany, dealToContact, type Links, primaryDealCompanies } from './links.js';
 import { dealName, dealOf, type DealLinks, dealProperties } from './map/deal.js';

@@ -1,5 +1,5 @@
-import { CallUpdate, RemoteId } from '@gimble/server';
-import type { HttpClient } from '@gimble/server/connector';
+import { CallUpdate, RemoteId } from '@gimble/core';
+import type { HttpClient } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { calls } from '../../src/call.js';
 import { callContext, fakeHttp } from './http.js';

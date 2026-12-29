@@ -8,7 +8,7 @@ import {
   NoteCreate,
   RemoteId,
   SearchQuery,
-} from '@gimble/server';
+} from '@gimble/core';
 import {
   type CallContext,
   Credentials,
@@ -17,7 +17,7 @@ import {
   type HttpClient,
   TenantSettings,
   TenantSummary,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { contacts, leadContacts } from '../../src/contact.js';

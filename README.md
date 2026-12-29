@@ -28,7 +28,7 @@ There are two ways to link HubSpot accounts:
 ### 1. Install
 
 ```sh
-npm install @gimble/server @gimble/hubspot
+npm install @gimble/core @gimble/hubspot
 ```
 
 ### 2a. Make a service key, for your own account
@@ -105,14 +105,14 @@ optional scope only after an admin of their account allows it: **Connected Apps*
 
 ### 4. Link an account
 
-The code of a link is the same for every CRM. The [functions of `@gimble/server`](https://github.com/BlueRival/gimble#functions)
+The code of a link is the same for every CRM. The [functions of `@gimble/core`](https://github.com/BlueRival/gimble#functions)
 say what `setup`, `connection` and `update` are. [`createApp`](https://github.com/BlueRival/gimble#createapp) does these
 steps for you; its return address is `<publicUrl>/callback`.
 
 With an app:
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/server';
+import { connect, continueSetup, startSetup } from '@gimble/core';
 import { hubspot } from '@gimble/hubspot';
 
 const options = { clientId: '...', clientSecret: '...' };
@@ -131,7 +131,7 @@ const opened = await connect({ connector: hubspot, options, connection, update }
 With a service key, setup shows a form with one field:
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/server';
+import { connect, continueSetup, startSetup } from '@gimble/core';
 import { hubspot } from '@gimble/hubspot';
 
 const options = {};

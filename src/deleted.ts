@@ -5,8 +5,8 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide (merges)
 // A merge makes a record with a new id. The archived list does not hold the old ids: the new record has them, in
 // hs_merged_object_ids (seen on an account on 2026-12-24).
-import { DeletedRecord, type Page } from '@gimble/server';
-import { type CallContext, decodeCursor, encodeCursor, type Outcome } from '@gimble/server/connector';
+import { DeletedRecord, type Page } from '@gimble/core';
+import { type CallContext, decodeCursor, encodeCursor, type Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import { classify } from './classify.js';
 import { maxSearchPage, syncPage, type Sync } from './search.js';

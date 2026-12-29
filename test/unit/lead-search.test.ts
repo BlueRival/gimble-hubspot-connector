@@ -1,5 +1,5 @@
-import { SearchQuery } from '@gimble/server';
-import { TenantSettings, type FieldCache } from '@gimble/server/connector';
+import { SearchQuery } from '@gimble/core';
+import { TenantSettings, type FieldCache } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { leads } from '../../src/lead.js';
 import { callContext, fakeHttp } from './http.js';

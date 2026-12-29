@@ -1,8 +1,8 @@
 // Who attends a HubSpot meeting. The meetings guide says nothing about it; read from an account on 2026-12-28: the
 // property `hs_attendee_owner_ids` "Stores the owner ids of any attendees who are users in the portal", and the
 // read-only `hs_all_attendee_emails` lists those users and every contact the meeting is linked to.
-import type { MeetingAttendee, MeetingUpdate } from '@gimble/server';
-import type { Outcome } from '@gimble/server/connector';
+import type { MeetingAttendee, MeetingUpdate } from '@gimble/core';
+import type { Outcome } from '@gimble/core/connector';
 import type { Link } from '../links.js';
 import { invalid, type Properties, type Sent, text } from './record.js';
 

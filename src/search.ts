@@ -1,8 +1,8 @@
 // Search and sync by time of change, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
-import type { Page } from '@gimble/server';
+import type { Page } from '@gimble/core';
 import { z } from 'zod';
-import { decodeCursor, encodeCursor, type CallContext, type HttpRequest, type Outcome } from '@gimble/server/connector';
+import { decodeCursor, encodeCursor, type CallContext, type HttpRequest, type Outcome } from '@gimble/core/connector';
 import { classify } from './classify.js';
 import { RecordPage, type VendorRecord } from './vendor/record.js';
 

@@ -3,8 +3,8 @@
 // will fire two events for both sides of the association"; newObjectId "The ID of the record after the merge")
 // https://developers.hubspot.com/docs/apps/legacy-apps/public-apps/create-generic-webhook-subscriptions (`object.*`)
 // https://developers.hubspot.com/docs/api-reference/latest/crm/understanding-the-crm (object type ids)
-import type { ObjectType } from '@gimble/server';
-import type { VendorChange } from '@gimble/server/connector';
+import type { ObjectType } from '@gimble/core';
+import type { VendorChange } from '@gimble/core/connector';
 import type { VendorEvent } from '../vendor/event.js';
 
 type Change = Pick<VendorChange, 'id' | 'change' | 'mergedInto'>;

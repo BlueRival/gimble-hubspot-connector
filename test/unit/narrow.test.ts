@@ -1,5 +1,5 @@
-import type { ErrorCode } from '@gimble/server';
-import { fail, type HttpClient, type HttpRequest } from '@gimble/server/connector';
+import type { ErrorCode } from '@gimble/core';
+import { fail, type HttpClient, type HttpRequest } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { hubspot } from '../../src/index.js';
 import { narrow } from '../../src/narrow.js';

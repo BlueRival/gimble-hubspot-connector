@@ -1,8 +1,8 @@
 // Reading records whose fields are too many to name in an address, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/batch/get-contacts
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide (batch limit 100)
-import type { ObjectType } from '@gimble/server';
-import type { CallContext, Outcome } from '@gimble/server/connector';
+import type { ObjectType } from '@gimble/core';
+import type { CallContext, Outcome } from '@gimble/core/connector';
 import { classify } from './classify.js';
 import { RecordBatch, type VendorRecord } from './vendor/record.js';
 

@@ -6,8 +6,8 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/companies/update-company
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/companies/delete-company
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
-import type { Company, CompanyCreate, CompanyUpdate, SearchQuery } from '@gimble/server';
-import { type FeatureOf, normalizeDomain, normalizeName } from '@gimble/server/connector';
+import type { Company, CompanyCreate, CompanyUpdate, SearchQuery } from '@gimble/core';
+import { type FeatureOf, normalizeDomain, normalizeName } from '@gimble/core/connector';
 import { companyToParent } from './links.js';
 import { companyOf, companyProperties } from './map/company.js';
 import { entry } from './map/record.js';

@@ -3,7 +3,7 @@
 // between 0.0 (Closed Lost) and 1.0 (Closed Won)")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/deals/guide ("If a pipeline isn't specified, the
 // default pipeline will be used"; its samples name it `default`)
-import { Pipeline, type RecordStatus, type StageOutcome } from '@gimble/server';
+import { Pipeline, type RecordStatus, type StageOutcome } from '@gimble/core';
 import type { VendorPipeline, VendorStage } from '../vendor/pipeline.js';
 
 const defaultId = 'default';

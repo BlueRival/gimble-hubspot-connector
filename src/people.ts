@@ -1,7 +1,7 @@
 // The people that leads are, read from their contacts in batches, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/batch/get-contacts
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide (batch limit 100)
-import type { CallContext, HttpRequest, Outcome } from '@gimble/server/connector';
+import type { CallContext, HttpRequest, Outcome } from '@gimble/core/connector';
 import { objectsUrl } from './api.js';
 import { classify } from './classify.js';
 import { type LeadPerson, leadPersonOf, leadPersonProperties } from './map/contact.js';

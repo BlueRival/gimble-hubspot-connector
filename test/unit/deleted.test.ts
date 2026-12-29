@@ -1,4 +1,4 @@
-import { Instant, type RemoteId } from '@gimble/server';
+import { Instant, type RemoteId } from '@gimble/core';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { contacts } from '../../src/contact.js';
