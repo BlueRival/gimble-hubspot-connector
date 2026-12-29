@@ -76,7 +76,7 @@ describe('leadOf', () => {
     const lead = leadOf(
       leadRecord({ hs_lead_name: 'Ada at Example', hs_lead_label: 'WARM', budget_note: 'Q3' }),
       view,
-      ada,
+      { person: ada },
     );
     expect(lead).toEqual({
       id: '41',
@@ -94,16 +94,33 @@ describe('leadOf', () => {
   it('reads a lead in a qualified stage as converted, and in any other stage as not', () => {
     const time = { hs_pipeline_stage_category_last_updated_at: '2026-01-04T03:04:05.000Z' };
     const at = (category: string) =>
-      leadOf(leadRecord({ hs_pipeline_stage_category_v2: category, ...time }), view, ada);
-    expect(at('QUALIFIED')).toMatchObject({ converted: true, convertedAt: '2026-01-04T03:04:05.000Z' });
+      leadOf(leadRecord({ hs_pipeline_stage_category_v2: category, hs_primary_company_id: '51', ...time }), view, {
+        person: ada,
+        contactId: '31',
+        dealId: '61',
+      });
+    expect(at('QUALIFIED')).toMatchObject({
+      converted: true,
+      convertedAt: '2026-01-04T03:04:05.000Z',
+      convertedContactId: '31',
+      convertedCompanyId: '51',
+      convertedDealId: '61',
+    });
     for (const category of ['NEW', 'IN_PROGRESS', 'UNQUALIFIED']) {
       expect(at(category).converted).toBe(false);
-      expect(at(category)).not.toHaveProperty('convertedAt');
+      for (const field of ['convertedAt', 'convertedContactId', 'convertedCompanyId', 'convertedDealId'])
+        expect(at(category)).not.toHaveProperty(field);
     }
   });
 
+  it("reads the company name of the contact, and that of the lead's company when the contact has none", () => {
+    const record = leadRecord({ hs_associated_company_name: 'Example Holding' });
+    expect(leadOf(record, view, { person: { ...ada, companyName: 'Example Ltd' } }).companyName).toBe('Example Ltd');
+    expect(leadOf(record, view, { person: ada }).companyName).toBe('Example Holding');
+  });
+
   it('falls back to the name of the contact, then to the id, when the lead has no name', () => {
-    expect(leadOf(leadRecord({ hs_lead_name: ' ' }), view, ada).name).toBe('Ada Example');
+    expect(leadOf(leadRecord({ hs_lead_name: ' ' }), view, { person: ada }).name).toBe('Ada Example');
     expect(leadOf(leadRecord({}), view, undefined)).toMatchObject({
       name: '41',
       emails: [],
@@ -268,6 +285,35 @@ describe('lead handlers', () => {
       ['POST', `${contactsUrl}/batch/read`],
     ]);
     expect(sent[1]?.body).toEqual({ kind: 'json', value: { properties: { lastname: '', jobtitle: 'Engineer' } } });
+  });
+
+  it('writes the company name and the website to the primary contact, and empties a cleared website', async () => {
+    const linked = batch(associated('41', { id: '31', types: [primaryContact] }));
+    const sentFor = async (changes: object, clear: readonly string[]) => {
+      const { http, sent } = fakeHttp([linked, contactRecord, contactRecord, leadRecord({}), linked, batch()]);
+      const got = await handlers().update(context(http), id, {
+        changes: LeadUpdate.parse(changes),
+        options: { clear },
+      });
+      expect(got.ok).toBe(true);
+      return sent[1]?.body;
+    };
+    expect(await sentFor({ companyName: 'Example Ltd', website: 'https://example.com' }, [])).toEqual({
+      kind: 'json',
+      value: { properties: { company: 'Example Ltd', website: 'https://example.com' } },
+    });
+    expect(await sentFor({}, ['website'])).toEqual({ kind: 'json', value: { properties: { website: '' } } });
+  });
+
+  it('reads the deal of a converted lead only', async () => {
+    const { http, sent } = fakeHttp([
+      { results: [leadRecord({}), { ...leadRecord({ hs_pipeline_stage_category_v2: 'QUALIFIED' }), id: '42' }] },
+      batch(),
+      batch(associated('42', { id: '61', types: [{ category: 'HUBSPOT_DEFINED', typeId: 582, label: 'Primary' }] })),
+    ]);
+    const got = await handlers().list(context(http), ListQuery.parse({}));
+    expect(got.ok && got.value.items.map(({ convertedDealId }) => convertedDealId)).toEqual([undefined, '61']);
+    expect(sent[2]?.body).toEqual({ kind: 'json', value: { inputs: [{ id: '42' }] } });
   });
 
   it('writes only the lead when no person field changes', async () => {

@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.22 - 2026-12-29
+
+- Leads: `companyName` and `website` can be read and written.
+- Leads: `convertedContactId`, `convertedCompanyId` and `convertedDealId` are read.
+
 ## 0.0.21 - 2026-12-29
 
 - Meetings: `attendees` can be read and written.

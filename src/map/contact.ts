@@ -77,8 +77,20 @@ function phonesOf(properties: Properties): readonly PhoneNumber[] {
 /** The fields of the person a contact is: names, job title and contact points. */
 export type Person = Pick<Contact, 'firstName' | 'lastName' | 'title' | 'emails' | 'phones' | 'addresses'>;
 
-/** The contact properties that hold the fields of the person. */
-export const personProperties: readonly string[] = [
+/** The free text contact properties a lead reads its company name and website from. */
+export const leadText = { companyName: 'company', website: 'website' } as const;
+
+/** What a lead reads from its primary contact. */
+export type LeadPerson = Person & { readonly [field in keyof typeof leadText]?: string };
+
+export const leadPersonOf = (properties: Properties): LeadPerson => ({
+  ...texts(properties, leadText),
+  ...personOf(properties),
+});
+
+/** The contact properties that hold what a lead reads. */
+export const leadPersonProperties: readonly string[] = [
+  ...Object.values(leadText),
   ...Object.values(personText),
   'email',
   moreEmails,

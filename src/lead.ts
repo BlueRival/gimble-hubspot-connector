@@ -8,6 +8,7 @@
 import {
   type Contact,
   type ContactUpdate,
+  CustomFieldWrite,
   type Lead,
   type LeadCreate,
   type LeadUpdate,
@@ -24,25 +25,37 @@ import {
   type Outcome,
 } from '@gimble/server/connector';
 import { leadContacts } from './contact.js';
-import { createOnly, readOnly, readWrite, unreadable } from './features.js';
-import { leadToContact, type Links, primaryContacts } from './links.js';
-import type { Person } from './map/contact.js';
-import { leadName, leadOf, leadProperties } from './map/lead.js';
+import { createOnly, readOnly, readWrite } from './features.js';
+import { leadToContact, type Links, primaryContacts, primaryLeadDeals } from './links.js';
+import { type LeadPerson, leadText } from './map/contact.js';
+import { isConverted, type LeadLinks, leadName, leadOf, leadProperties } from './map/lead.js';
 import { entry } from './map/record.js';
 import { objectHandler, type Matcher, type ObjectSpec } from './object.js';
 import { peopleOf } from './people.js';
+import type { VendorRecord } from './vendor/record.js';
 
-/** The person of each lead's primary contact, by lead id. */
-async function leadPeople(ctx: CallContext, ids: readonly string[]): Promise<Outcome<Links<Person>>> {
+/** The primary contact of each lead, with the person it is, and the primary deal of each converted lead, by lead id. */
+async function leadLinks(
+  ctx: CallContext,
+  ids: readonly string[],
+  records: readonly VendorRecord[],
+): Promise<Outcome<Links<LeadLinks>>> {
   const primary = await primaryContacts(ctx, ids);
   if (!primary.ok) return primary;
   const people = await peopleOf(ctx, [...primary.value.values()]);
   if (!people.ok) return people;
-  const found = [...primary.value].flatMap(([id, contactId]) => {
-    const person = people.value.get(contactId);
-    return person === undefined ? [] : [[id, person] as const];
-  });
-  return { ok: true, value: new Map(found) };
+  const converted = records.filter(({ properties }) => isConverted(properties));
+  const deals = await primaryLeadDeals(
+    ctx,
+    converted.map(({ id }) => id),
+  );
+  if (!deals.ok) return deals;
+  const linksOf = (id: string): LeadLinks => {
+    const contactId = primary.value.get(id);
+    const person = contactId === undefined ? undefined : people.value.get(contactId);
+    return { ...entry('contactId', contactId), ...entry('person', person), ...entry('dealId', deals.value.get(id)) };
+  };
+  return { ok: true, value: new Map(ids.map((id) => [id, linksOf(id)])) };
 }
 
 /** The HubSpot filter for a search by name, and the test each record it returns must pass to be an exact match. */
@@ -54,23 +67,43 @@ function matcherOf({ value }: SearchQuery): Matcher {
   };
 }
 
-const spec: ObjectSpec<Lead, LeadUpdate, Person> = {
+const spec: ObjectSpec<Lead, LeadUpdate, LeadLinks> = {
   objectType: 'lead',
   path: 'leads',
   modifiedProperty: 'hs_lastmodifieddate',
-  links: leadPeople,
+  links: leadLinks,
   read: leadOf,
   properties: leadProperties,
   matcherOf,
 };
-const base = objectHandler<Lead, LeadCreate, LeadUpdate, Person>(spec);
+const base = objectHandler<Lead, LeadCreate, LeadUpdate, LeadLinks>(spec);
 
 /** The unified fields a lead keeps on its primary contact. */
-const personFields: readonly string[] = ['firstName', 'lastName', 'title', 'emails', 'phones', 'addresses'];
+const personFields: readonly string[] = [
+  'firstName',
+  'lastName',
+  'title',
+  'emails',
+  'phones',
+  'addresses',
+  'companyName',
+  'website',
+];
+
+/** The company name and the website, which are no unified fields of a contact, as custom fields of it. */
+function textChanges(changes: LeadUpdate, clear: readonly string[]): ContactUpdate {
+  const sent = Object.entries(leadText).flatMap(([field, property]) => {
+    const value = clear.includes(field) ? '' : changes[field === 'website' ? field : 'companyName'];
+    return value === undefined ? [] : [[property, { type: 'text', value }] as const];
+  });
+  return sent.length === 0 ? {} : { customFields: CustomFieldWrite.parse(Object.fromEntries(sent)) };
+}
 
 /** The changes to the person of a lead, which go to its primary contact. */
-function personChanges({ firstName, lastName, title, emails, phones, addresses }: LeadUpdate): ContactUpdate {
+function personChanges(changes: LeadUpdate, clear: readonly string[]): ContactUpdate {
+  const { firstName, lastName, title, emails, phones, addresses } = changes;
   return {
+    ...textChanges(changes, clear),
     ...(firstName === undefined ? {} : { firstName }),
     ...(lastName === undefined ? {} : { lastName }),
     ...(title === undefined ? {} : { title }),
@@ -80,7 +113,12 @@ function personChanges({ firstName, lastName, title, emails, phones, addresses }
   };
 }
 
-const personFrom = ({ firstName, lastName, title, emails, phones, addresses }: Contact): Person => ({
+const personFrom = (
+  { firstName, lastName, title, emails, phones, addresses }: Contact,
+  { companyName, website }: LeadCreate,
+): LeadPerson => ({
+  ...entry('companyName', companyName),
+  ...entry('website', website),
   ...entry('firstName', firstName),
   ...entry('lastName', lastName),
   ...entry('title', title),
@@ -94,17 +132,17 @@ const personFrom = ({ firstName, lastName, title, emails, phones, addresses }: C
  * When the lead cannot be made, the failure names the contact that was.
  */
 async function create(ctx: CallContext, changes: LeadCreate): Promise<Outcome<Lead>> {
-  const contact = await leadContacts.create(ctx, personChanges(changes));
+  const contact = await leadContacts.create(ctx, personChanges(changes, []));
   if (!contact.ok) return contact;
   const { id, name } = contact.value;
-  const made = objectHandler<Lead, LeadCreate, LeadUpdate, Person>({
+  const made = objectHandler<Lead, LeadCreate, LeadUpdate, LeadLinks>({
     ...spec,
     created: () => ({
       ok: true,
       value: {
         properties: { [leadName]: name },
         associations: [{ id, typeId: leadToContact.typeId }],
-        linked: personFrom(contact.value),
+        linked: { contactId: id, person: personFrom(contact.value, changes) },
       },
     }),
   });
@@ -133,7 +171,7 @@ async function update(
   { changes, options }: { readonly changes: LeadUpdate; readonly options: UpdateOptions },
 ): Promise<Outcome<Lead>> {
   const clear = options.clear ?? [];
-  const person = personChanges(changes);
+  const person = personChanges(changes, clear);
   const personClear = clear.filter((field) => personFields.includes(field));
   if (Object.keys(person).length > 0 || personClear.length > 0) {
     const done = await updatePerson(ctx, id, { changes: person, clear: personClear });
@@ -161,8 +199,10 @@ export const leadFeatures: FeatureOf<'lead'> = {
     title: readWrite,
     // HubSpot drops an owner set later within seconds, unless the lead's contact has it (seen on 2026-12-24).
     ownerId: createOnly,
-    companyName: unreadable,
-    website: unreadable,
+    // A contact without one shows the name of the lead's company, so an emptied name could come back. That name is a
+    // read-only property of the lead, while a write goes to the contact, where the website is.
+    companyName: { ...readWrite, clearable: false, writtenThrough: 'website' },
+    website: readWrite,
     source: readOnly,
     leadStatus: readWrite,
     emails: { ...readWrite, clearable: false },
@@ -170,9 +210,9 @@ export const leadFeatures: FeatureOf<'lead'> = {
     addresses: { ...readWrite, clearable: false },
     converted: readOnly,
     convertedAt: readOnly,
-    convertedContactId: unreadable,
-    convertedCompanyId: unreadable,
-    convertedDealId: unreadable,
+    convertedContactId: readOnly,
+    convertedCompanyId: readOnly,
+    convertedDealId: readOnly,
     status: readOnly,
   },
 };

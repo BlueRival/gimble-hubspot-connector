@@ -3,7 +3,7 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm (default lead properties)
 import { Lead, type LeadUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
-import { nameOf, type Person } from './contact.js';
+import { type LeadPerson, nameOf } from './contact.js';
 import type { VendorRecord } from '../vendor/record.js';
 import type { UnifiedProperties } from './fields.js';
 import {
@@ -35,33 +35,58 @@ export const leadName = 'hs_lead_name';
 const stageCategory = 'hs_pipeline_stage_category_v2';
 const stageCategoryAt = 'hs_pipeline_stage_category_last_updated_at';
 
+/** The primary company of the lead, which HubSpot fills in some seconds after it is linked (seen on 2026-12-28). */
+const companyId = 'hs_primary_company_id';
+const companyName = 'hs_associated_company_name';
+
 /** The lead properties that back unified fields, by property name. */
 export const leadUnified: UnifiedProperties = {
   [leadName]: 'name',
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   [stageCategory]: 'converted',
   [stageCategoryAt]: 'convertedAt',
+  [companyId]: 'convertedCompanyId',
+  [companyName]: 'companyName',
   createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
   hs_object_id: 'id',
 };
 
-const nobody: Person = { emails: [], phones: [], addresses: [] };
+/** What a lead links to: the person its primary contact is, and the ids of that contact and of its primary deal. */
+export interface LeadLinks {
+  readonly person?: LeadPerson;
+  readonly contactId?: string;
+  readonly dealId?: string;
+}
 
-const conversionOf = (properties: Properties) =>
-  text(properties, stageCategory) === 'QUALIFIED'
-    ? { converted: true, ...entry('convertedAt', instant(text(properties, stageCategoryAt))) }
-    : { converted: false };
+const nobody: LeadPerson = { emails: [], phones: [], addresses: [] };
 
-/** The unified lead of a HubSpot lead record, with the person of its primary contact. */
-export function leadOf(record: VendorRecord, view: View, person: Person = nobody): Lead {
+/** Whether the lead is in a qualified stage. */
+export const isConverted = (properties: Properties): boolean => text(properties, stageCategory) === 'QUALIFIED';
+
+/** A qualified lead became the records it links to. Before that they are only the ones it is about. */
+function conversionOf(properties: Properties, { contactId, dealId }: LeadLinks) {
+  if (!isConverted(properties)) return { converted: false };
+  return {
+    converted: true,
+    ...entry('convertedAt', instant(text(properties, stageCategoryAt))),
+    ...entry('convertedContactId', contactId),
+    ...entry('convertedCompanyId', text(properties, companyId)),
+    ...entry('convertedDealId', dealId),
+  };
+}
+
+/** The unified lead of a HubSpot lead record. A contact without a company name gives that of the lead's company. */
+export function leadOf(record: VendorRecord, view: View, linked: LeadLinks = {}): Lead {
   const { properties } = record;
+  const { person = nobody } = linked;
   return Lead.parse({
     ...metaOf(record, view),
     ...texts(properties, textProperties),
+    ...entry('companyName', text(properties, companyName)),
     ...person,
     name: text(properties, leadName) ?? nameOf(person, record.id),
-    ...conversionOf(properties),
+    ...conversionOf(properties, linked),
     status: 'active',
   });
 }

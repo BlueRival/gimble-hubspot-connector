@@ -119,6 +119,12 @@ export const leadToContact: Relation = { from: 'leads', to: 'contacts', operatio
 /** The id of the primary contact of each lead. */
 export const primaryContacts = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToContact, ids);
 
+/** The guide's default type id for "Lead to primary deal". */
+export const leadToDeal: Relation = { from: 'leads', to: 'deals', operation: 'lead.associations', typeId: 582 };
+
+/** The id of the primary deal of each lead. */
+export const primaryLeadDeals = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToDeal, ids);
+
 /** The guide's default type id for "Deal to primary company". */
 export const dealToCompany: Relation = {
   from: 'deals',

@@ -20,7 +20,9 @@
           "hubspot_owner_id": "77",
           "hs_lead_source": "DIRECT_TRAFFIC",
           "hs_pipeline_stage_category_v2": "QUALIFIED",
-          "hs_pipeline_stage_category_last_updated_at": "2026-02-03T04:05:06.000Z"
+          "hs_pipeline_stage_category_last_updated_at": "2026-02-03T04:05:06.000Z",
+          "hs_primary_company_id": "501",
+          "hs_associated_company_name": "Example Ltd"
         },
         "createdAt": "2026-01-02T03:04:05.000Z",
         "updatedAt": "2026-02-03T04:05:06.000Z",
@@ -73,11 +75,40 @@
               "email": "ada@example.com",
               "phone": "+1 555 0100",
               "city": "Springfield",
-              "country": "United States"
+              "country": "United States",
+              "company": "Example Ltd",
+              "website": "https://example.com"
             },
             "createdAt": "2026-01-02T03:04:05.000Z",
             "updatedAt": "2026-02-03T04:05:06.000Z",
             "archived": false
+          }
+        ],
+        "startedAt": "2026-02-03T04:05:06.000Z",
+        "completedAt": "2026-02-03T04:05:06.100Z"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "status": "COMPLETE",
+        "results": [
+          {
+            "from": {
+              "id": "801"
+            },
+            "to": [
+              {
+                "toObjectId": "601",
+                "associationTypes": [
+                  {
+                    "category": "HUBSPOT_DEFINED",
+                    "typeId": 582,
+                    "label": "Primary"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "startedAt": "2026-02-03T04:05:06.000Z",
@@ -92,7 +123,7 @@
     "method": "GET",
     "url": "https://api.hubapi.com/crm/objects/2026-09/leads/801",
     "query": {
-      "properties": "hs_lead_name,hs_lead_label,hs_lead_type,createdate,hs_lastmodifieddate,hs_object_id,budget_note"
+      "properties": "hs_lead_name,hs_lead_label,hs_lead_type,createdate,hs_lastmodifieddate,hs_object_id,hs_associated_company_name,hs_primary_company_id,budget_note"
     }
   }
 }

@@ -169,7 +169,7 @@
     "url": "https://api.hubapi.com/crm/objects/2026-09/leads",
     "query": {
       "limit": "1",
-      "properties": "hs_lead_name,hs_lead_label,hs_lead_type,createdate,hs_lastmodifieddate,hs_object_id,budget_note"
+      "properties": "hs_lead_name,hs_lead_label,hs_lead_type,createdate,hs_lastmodifieddate,hs_object_id,hs_associated_company_name,hs_primary_company_id,budget_note"
     }
   }
 }
