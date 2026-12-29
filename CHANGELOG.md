@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.26 - 2026-12-29
+
+- Leads: `convert`.
+
 ## 0.0.25 - 2026-12-29
 
 - README: the section "Status" is gone.
