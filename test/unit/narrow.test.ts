@@ -1,12 +1,12 @@
 import type { ErrorCode } from '@gimble/core';
 import { fail, type HttpClient, type HttpRequest } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { hubspot } from '../../src/index.js';
+import { HubSpot } from '../../src/index.js';
 import { narrow } from '../../src/narrow.js';
 import { callContext, fakeHttp } from './http.js';
 
-const version = hubspot.configure({}).versions['2026-09'];
-const features = version?.features ?? {};
+const version = new HubSpot().versions['2026-09'];
+const features = version.features;
 const most = (got: Awaited<ReturnType<typeof narrow>>) =>
   got.ok
     ? [got.value.note, got.value.task, got.value.call, got.value.meeting, got.value.email].map(
@@ -26,7 +26,7 @@ const refusing = (path: string, code: ErrorCode): HttpClient => {
 
 describe('narrow', () => {
   it('decides what each connection supports', () => {
-    expect(version?.narrow).toBe(narrow);
+    expect(version.narrow).toBe(narrow);
   });
 
   it('changes nothing when the connection can read leads and emails, asking for one of each', async () => {

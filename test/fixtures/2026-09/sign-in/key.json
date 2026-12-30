@@ -1,0 +1,16 @@
+{
+  "source": "https://developers.hubspot.com/docs/api-reference/latest/account/account-information/get-account-details",
+  "values": { "accessToken": "key-1" },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "portalId": 1001,
+        "portalName": "Example",
+        "companyCurrency": "USD",
+        "additionalCurrencies": [],
+        "timeZone": "US/Eastern"
+      }
+    }
+  ]
+}

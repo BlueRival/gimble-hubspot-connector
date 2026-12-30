@@ -1,15 +1,19 @@
+import { LimitRule } from '@gimble/core/connector';
 import { z } from 'zod';
 import { API_VERSION } from './api.js';
 
-/** What the operator passes to the HubSpot connector. */
+/** The settings of the operator, set once for every account. */
 export const Options = z
   .strictObject({
-    /** The client id of the operator's HubSpot app. Without it, setup asks for an access token. */
+    /** The client id of your HubSpot app. With it and the secret, people sign in through the browser. */
     clientId: z.string().min(1).exactOptional(),
     clientSecret: z.string().min(1).exactOptional(),
     /** The scopes to request. They must match the scopes set on the app. */
     scopes: z.array(z.string().min(1)).min(1).readonly().exactOptional(),
     defaultVersion: z.enum([API_VERSION]).exactOptional(),
+    /** The request limits, in place of the connector's own. For a key of an account with a higher plan. */
+    limits: z.array(LimitRule).readonly().exactOptional(),
+    /** How long one try of a request may take. The default is 30 seconds. */
     timeoutMs: z.number().int().positive().exactOptional(),
   })
   .refine((options) => (options.clientId === undefined) === (options.clientSecret === undefined), {
@@ -18,6 +22,8 @@ export const Options = z
   })
   .readonly();
 export type Options = z.infer<typeof Options>;
+/** What `new HubSpot()` takes. */
+export type HubSpotOptions = z.input<typeof Options>;
 
 /**
  * The scopes the supported operations need. `oauth` reads the account details. The companies scopes also cover notes,

@@ -1,6 +1,6 @@
 {
   "source": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/working-with-oauth",
-  "callbackParams": {
+  "returned": {
     "code": "code-1"
   },
   "responses": [

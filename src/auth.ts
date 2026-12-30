@@ -6,8 +6,10 @@
 import { Instant } from '@gimble/core';
 import {
   type AuthContext,
+  type BrowserSignIn,
   type ConnectorAuth,
   Credentials,
+  type DirectSignIn,
   fail,
   type HttpRequest,
   type Outcome,
@@ -16,6 +18,7 @@ import {
 import { ACCOUNT_URL, AUTHORIZE_URL, REVOKE_URL, TOKEN_URL } from './api.js';
 import { classify } from './classify.js';
 import { defaultScopes, type Options, optionalScopes } from './options.js';
+import { accessToken } from './profile.js';
 import { Account, Token } from './vendor/auth.js';
 
 type Scopes = Readonly<{ scope: string; optional_scope?: string }>;
@@ -50,7 +53,7 @@ async function account(ctx: AuthContext, token: string, credentials: Credentials
   const { portalId, portalName } = got.value.value;
   const name = portalName === undefined ? {} : { name: portalName };
   const tenant = { tenantId: String(portalId), attributes: {}, ...name };
-  return { ok: true, value: SignedIn.parse({ credentials, tenants: [tenant] }) };
+  return { ok: true, value: SignedIn.parse({ credentials, tenant }) };
 }
 
 function credentialsOf(ctx: AuthContext, token: Token, refreshToken: string | undefined): Credentials {
@@ -80,23 +83,35 @@ async function revoke(
   return done.ok ? { ok: true, value: undefined } : done;
 }
 
-function oauth(client: Client): Omit<ConnectorAuth, 'apply'> {
-  const secrets = { client_id: client.clientId, client_secret: client.clientSecret };
+type Secrets = Readonly<{ client_id: string; client_secret: string }>;
+
+/** The sign-in of a person at HubSpot. HubSpot sends the browser back with `code` and `state`. */
+function browserSignIn({ clientId, scopes }: Client, secrets: Secrets): BrowserSignIn {
   return {
-    authorizationUrl: ({ redirectUri, state, pkceChallenge }) => {
+    fields: [],
+    // Not in the docs. A sign-in with a challenge was refused without its answer (2026-12-26).
+    pkce: true,
+    authorizationUrl: ({ returnUrl, state, pkceChallenge }) => {
       const pkce = pkceChallenge === undefined ? {} : { code_challenge: pkceChallenge, code_challenge_method: 'S256' };
-      const query = { client_id: client.clientId, redirect_uri: redirectUri, ...client.scopes, state, ...pkce };
-      return `${AUTHORIZE_URL}?${new URLSearchParams(query).toString()}`;
+      const query = { client_id: clientId, redirect_uri: returnUrl, ...scopes, state, ...pkce };
+      return { ok: true, value: `${AUTHORIZE_URL}?${new URLSearchParams(query).toString()}` };
     },
-    exchange: async (ctx, { redirectUri, callbackParams, pkceVerifier }) => {
+    exchange: async (ctx, { returnUrl, returned, pkceVerifier }) => {
       const verifier = pkceVerifier === undefined ? {} : { code_verifier: pkceVerifier };
-      const code = callbackParams['code'] ?? '';
-      const form = { grant_type: 'authorization_code', code, redirect_uri: redirectUri, ...verifier, ...secrets };
+      const code = returned['code'] ?? '';
+      const form = { grant_type: 'authorization_code', code, redirect_uri: returnUrl, ...verifier, ...secrets };
       const got = await ctx.http.json(tokenRequest(form, false), Token, classify);
       if (!got.ok) return got;
       const token = got.value.value;
       return account(ctx, token.access_token, credentialsOf(ctx, token, token.refresh_token));
     },
+  };
+}
+
+function withApp(client: Client): Omit<ConnectorAuth, 'apply'> {
+  const secrets = { client_id: client.clientId, client_secret: client.clientSecret };
+  return {
+    oauth: browserSignIn(client, secrets),
     refresh: async (ctx, credentials) => {
       if (credentials.kind !== 'oauth' || credentials.refreshToken === undefined) {
         return fail('auth_required', 'These credentials cannot be refreshed. Sign in again.');
@@ -116,14 +131,22 @@ const scopesFor = ({ scopes }: Options): Scopes =>
     ? { scope: defaultScopes.join(' '), optional_scope: optionalScopes.join(' ') }
     : { scope: scopes.join(' ') };
 
-/**
- * The auth functions for the options: OAuth when the app's client id is given, otherwise a service key or a private
- * app's token.
- */
+/** A service key or the token of a private app, which a person copies from HubSpot. */
+const key: DirectSignIn = {
+  fields: [accessToken],
+  signIn: async (ctx, values) => {
+    const apiKey = values['accessToken']?.trim() ?? '';
+    if (apiKey === '') {
+      const issues = [{ path: 'accessToken', message: 'Enter the access token.' }];
+      return fail('validation_failed', 'The access token is missing.', { issues });
+    }
+    return account(ctx, apiKey, Credentials.parse({ kind: 'api_key', apiKey, attributes: {} }));
+  },
+};
+
+/** The ways to sign in: a key always, and the browser when the options have the id and secret of an app. */
 export function authFor(options: Options): ConnectorAuth {
-  const verifyApiKey: ConnectorAuth['verifyApiKey'] = (ctx, { apiKey }) =>
-    account(ctx, apiKey, Credentials.parse({ kind: 'api_key', apiKey, attributes: {} }));
   const { clientId, clientSecret } = options;
-  if (clientId === undefined || clientSecret === undefined) return { apply, verifyApiKey };
-  return { apply, verifyApiKey, ...oauth({ clientId, clientSecret, scopes: scopesFor(options) }) };
+  if (clientId === undefined || clientSecret === undefined) return { apply, key };
+  return { apply, key, ...withApp({ clientId, clientSecret, scopes: scopesFor(options) }) };
 }

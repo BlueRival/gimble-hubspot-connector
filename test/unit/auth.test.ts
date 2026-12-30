@@ -1,10 +1,9 @@
 import { fail } from '@gimble/core/connector';
 import { describe, expect, it, vi } from 'vitest';
 import { authFor } from '../../src/auth.js';
-import { manifest } from '../../src/manifest.js';
-import { setupFor } from '../../src/setup.js';
 import { authContext, fakeHttp } from './http.js';
 
+const returnUrl = 'https://a.test/cb';
 const client = { clientId: 'client-1', clientSecret: 'secret-1' };
 const token = {
   token_type: 'bearer',
@@ -16,16 +15,21 @@ const token = {
 const account = { portalId: 7, portalName: 'Example Ltd', companyCurrency: 'USD', timeZone: 'UTC' };
 
 function oauth() {
-  const auth = authFor(client);
-  if (auth.exchange === undefined || auth.refresh === undefined || auth.revoke === undefined) throw new Error('oauth');
-  return { ...auth, exchange: auth.exchange, refresh: auth.refresh, revoke: auth.revoke };
+  const { oauth: browser, refresh, revoke } = authFor(client);
+  if (browser === undefined || refresh === undefined || revoke === undefined) throw new Error('oauth');
+  return { ...browser, refresh, revoke };
+}
+
+/** The address of the sign-in page. */
+function page(options: Parameters<typeof authFor>[0], pkceChallenge?: string): URL {
+  const pkce = pkceChallenge === undefined ? {} : { pkceChallenge };
+  const made = authFor(options).oauth?.authorizationUrl({ returnUrl, state: 's1', values: {}, ...pkce });
+  return new URL(made?.ok === true ? made.value : '');
 }
 
 describe('auth', () => {
   it('builds the sign-in address with the default scopes', () => {
-    const url = new URL(
-      oauth().authorizationUrl?.({ redirectUri: 'https://a.test/cb', state: 's1', attributes: {} }) ?? '',
-    );
+    const url = page(client);
     expect(url.origin + url.pathname).toBe('https://app.hubspot.com/oauth/authorize');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: 'client-1',
@@ -40,9 +44,7 @@ describe('auth', () => {
   });
 
   it('asks for the scopes of the options and no others', () => {
-    const auth = authFor({ ...client, scopes: ['oauth', 'crm.objects.companies.read'] });
-    const input = { redirectUri: 'https://a.test/cb', state: 's1', attributes: {} };
-    const { searchParams } = new URL(auth.authorizationUrl?.(input) ?? '');
+    const { searchParams } = page({ ...client, scopes: ['oauth', 'crm.objects.companies.read'] });
     expect([searchParams.get('scope'), searchParams.has('optional_scope')]).toEqual([
       'oauth crm.objects.companies.read',
       false,
@@ -51,12 +53,10 @@ describe('auth', () => {
 
   it('sends the PKCE challenge in the sign-in address, and its answer with the code', async () => {
     const { http, sent } = fakeHttp([token, account]);
-    const redirectUri = 'https://a.test/cb';
-    const input = { redirectUri, state: 's1', attributes: {}, pkceChallenge: 'challenge-1' };
-    const { searchParams } = new URL(oauth().authorizationUrl?.(input) ?? '');
-    const callback = { redirectUri, callbackParams: { code: 'code-1' }, attributes: {}, pkceVerifier: 'verifier-1' };
-    await oauth().exchange(authContext(http), callback);
-    expect(manifest.pkce).toBe(true);
+    const { searchParams } = page(client, 'challenge-1');
+    const input = { returnUrl, returned: { code: 'code-1' }, values: {}, pkceVerifier: 'verifier-1' };
+    await oauth().exchange(authContext(http), input);
+    expect(oauth().pkce).toBe(true);
     expect([searchParams.get('code_challenge'), searchParams.get('code_challenge_method')]).toEqual([
       'challenge-1',
       'S256',
@@ -66,7 +66,7 @@ describe('auth', () => {
 
   it('exchanges the code, then reads the account for the tenant', async () => {
     const { http, sent } = fakeHttp([token, account]);
-    const input = { redirectUri: 'https://a.test/cb', callbackParams: { code: 'code-1' }, attributes: {} };
+    const input = { returnUrl, returned: { code: 'code-1' }, values: {} };
     const got = await oauth().exchange(authContext(http), input);
     expect(sent[0]?.body).toEqual({
       kind: 'form',
@@ -89,7 +89,7 @@ describe('auth', () => {
           refreshToken: 'refresh-1',
           attributes: {},
         },
-        tenants: [{ tenantId: '7', name: 'Example Ltd', attributes: {} }],
+        tenant: { tenantId: '7', name: 'Example Ltd', attributes: {} },
       },
     });
   });
@@ -127,15 +127,15 @@ describe('auth', () => {
     expect(got.ok ? undefined : got.error.code).toBe('unsupported');
   });
 
-  it('checks a private app token by reading the account', async () => {
+  it('checks a service key or a private app token by reading the account', async () => {
     const { http, sent } = fakeHttp([{ portalId: 9 }]);
-    const got = await authFor({}).verifyApiKey?.(authContext(http), { apiKey: 'pat-1', attributes: {} });
+    const got = await authFor({}).key?.signIn(authContext(http), { accessToken: ' pat-1 ' });
     expect(sent[0]?.headers).toEqual({ authorization: 'Bearer pat-1' });
     expect(got).toEqual({
       ok: true,
       value: {
         credentials: { kind: 'api_key', apiKey: 'pat-1', attributes: {} },
-        tenants: [{ tenantId: '9', attributes: {} }],
+        tenant: { tenantId: '9', attributes: {} },
       },
     });
   });
@@ -144,35 +144,25 @@ describe('auth', () => {
     const refused = fail('auth_required', 'Refused.');
     const http = { json: vi.fn(async () => Promise.resolve(refused)), text: async () => Promise.resolve(refused) };
     const old = { kind: 'oauth', accessToken: 'a', refreshToken: 'refresh-1', attributes: {} } as const;
-    const input = { redirectUri: 'https://a.test/cb', callbackParams: {}, attributes: {} };
+    const input = { returnUrl, returned: {}, values: {} };
     expect(await oauth().exchange(authContext(http), input)).toEqual(refused);
     expect(http.json).toHaveBeenCalledTimes(1);
     expect(await oauth().refresh(authContext(http), old)).toEqual(refused);
     expect(await oauth().revoke(authContext(http), old)).toEqual(refused);
   });
 
-  it('offers no OAuth without the client id', () => {
-    expect(Object.keys(authFor({})).sort()).toEqual(['apply', 'verifyApiKey']);
-  });
-});
-
-describe('setup', () => {
-  it('asks nothing for OAuth', () => {
-    const setup = setupFor(client);
-    expect(setup.inputs()).toEqual([]);
-    expect(setup.plan({})).toEqual({ ok: true, value: { kind: 'authorization_code', attributes: {} } });
-  });
-
-  it('asks for a service key or a private app token without the client id', () => {
-    const setup = setupFor({});
-    expect(setup.inputs().map(({ key }) => key)).toEqual(['accessToken']);
-    expect(setup.plan({ accessToken: ' pat-1 ' })).toEqual({
-      ok: true,
-      value: { kind: 'api_key', apiKey: 'pat-1', attributes: {} },
+  it('says which answer is missing when the access token is only spaces', async () => {
+    const { http, sent } = fakeHttp([]);
+    const got = await authFor({}).key?.signIn(authContext(http), { accessToken: '  ' });
+    expect(got?.ok === false && got.error).toMatchObject({
+      code: 'validation_failed',
+      issues: [{ path: 'accessToken', message: 'Enter the access token.' }],
     });
-    const missing = setup.plan({ accessToken: '  ' });
-    expect(missing.ok ? undefined : missing.error.issues).toEqual([
-      { path: 'accessToken', message: 'Enter the access token.' },
-    ]);
+    expect(sent).toEqual([]);
+  });
+
+  it('offers the sign-in in the browser only with the client id, and a key always', () => {
+    expect(Object.keys(authFor({})).sort()).toEqual(['apply', 'key']);
+    expect(Object.keys(authFor(client)).sort()).toEqual(['apply', 'key', 'oauth', 'refresh', 'revoke']);
   });
 });
