@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.27 - 2026-12-30
+
+- Breaking: `HubSpot` replaces the earlier exports, and needs `@gimble/core` 0.0.208 or later.
+- Breaking: reports of changes are gone until version 2 of gimble.
+- Fixed: the `timeoutMs` option, and the limit on searches of deals.
+
 ## 0.0.26 - 2026-12-29
 
 - Leads: `convert`.
