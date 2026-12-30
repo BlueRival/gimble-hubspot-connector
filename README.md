@@ -266,3 +266,10 @@ list runs can be missing from it. When you sync in windows, start each window a 
 one, and upsert by id: a record can come more than once.
 
 Home page: https://bluerival.com/oss/gimble/crms#hubspot
+
+## License
+
+Apache License 2.0. If you need a different license, write to oss@bluerival.com and we will discuss the details.
+
+See [LICENSE](https://github.com/BlueRival/gimble-hubspot-connector/blob/main/LICENSE) and [NOTICE](https://github.com/BlueRival/gimble-hubspot-connector/blob/main/NOTICE). Versions up to 0.0.27 keep the MIT license
+they were released under.
