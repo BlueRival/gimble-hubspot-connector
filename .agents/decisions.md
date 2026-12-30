@@ -6,16 +6,17 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Notes: `vendors/hubspot.md`.
 - API: the date-versioned paths (`/crm/objects/2026-09/...`, `/crm/properties/2026-09/...`,
   `/crm/pipelines/2026-09/...`), version pinned in one constant. The older `v3` and `v4` paths are not used.
-- Auth: two grant kinds.
-  - `authorization_code` for an app many accounts install. Authorize at `app.hubspot.com`, tokens at
+- Sign-in: two methods. A connector with a client id and secret offers both, and without them only `key`.
+  - `oauth` for an app many accounts install. HubSpot sends `state` back to the return address, and `error` with
+    `error_description` when something is wrong (both stated on its OAuth page, read on 2026-12-30). Authorize at `app.hubspot.com`, tokens at
     `api.hubspot.com/oauth/2026-09/token` (form body). Access tokens last 30 minutes. The vendor says a `401` is not a
     reliable sign of expiry, so core's refresh before expiry is the main path and the `401` retry is the fallback.
     `pkce: true`: the docs do not mention it, but a sign-in with a challenge was refused without its answer
-    (`BAD_CODE_VERIFIER`) and taken with it (2026-12-26). `refreshTokenRotation: 'unknown'`: keep whatever refresh token comes back.
+    (`BAD_CODE_VERIFIER`) and taken with it (2026-12-26). Whatever refresh token comes back is kept.
     A renewal gave the same refresh token back (seen on 2026-12-26); the docs do not promise it.
     Revoke endpoint exists.
-  - `api_key` for a private app's static token or a service key: the host connecting its own account.
-    `verifyApiKey` calls the account details endpoint.
+  - `key` for a private app's static token or a service key: the host connecting its own account. The sign-in calls the
+    account details endpoint.
   - Default scopes: `oauth`, read and write of `crm.objects.companies`, `crm.objects.contacts` and `crm.objects.deals`,
     `crm.objects.owners.read`, `sales-email-read`, and read and write of `crm.objects.leads` as optional scopes. The reference
     lists the companies scopes as enough for contacts, deals and leads, and with a service key they are. The token of an
@@ -25,8 +26,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     Enterprise have leads. The owners endpoints accept only the owners scope among those an app would hold. Emails, their properties included, need `sales-email-read`: a
     key without it got 403 for both, and 200 for every other object (settled 2026-12-23). A new object adds its scope here only when none of these is
     accepted.
-- Tenancy: `one_per_grant`. `tenant.tenantId` is `portalId` from account details, read after every sign-in, so both
-  grant kinds take it from the same place. `TenantSettings` from account details: `companyCurrency`,
+- One account per sign-in. `tenant.tenantId` is `portalId` from account details, read after every sign-in, so both
+  methods take it from the same place. `TenantSettings` from account details: `companyCurrency`,
   `additionalCurrencies` (multi-currency when non-empty), `timeZone`.
 - allowedHosts: `api.hubapi.com`, `api.hubspot.com`. `apiBase` is `https://api.hubapi.com`.
 - Objects:
@@ -248,10 +249,10 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   refused. `hs_additional_emails` joins addresses with semicolons, and so do `hs_email_to_email` and
   `hs_email_cc_email`. The batch association read gives `toObjectId` as a number (text is accepted too). An email's
   association to a lead has type id 599. Leads and tasks cannot be merged.
-- Limits: the manifest carries the limits of a marketplace app, `rate` 110 per 10 seconds per tenant, and `rate` 5 per
-  second per tenant for the `<object>.search` operations only. A private app has lower limits by plan (100 per 10
-  seconds on Free and Starter, and a daily quota of 250,000); the README tells its operator to set `limitsOverride`.
-  There is no connector option for this.
+- Limits: `rate` 110 per 10 seconds per tenant for a browser sign-in, the limit of a marketplace app; 100 for a key, the
+  limit of a private app on Free and Starter (190 on Professional and Enterprise); and 5 per second per tenant for the
+  `<object>.search` operations only. The option `limits` replaces them all. The daily quota of a private app (250,000 on
+  Free and Starter) is not declared.
   - Quota readings from the remaining-requests headers; search responses carry none.
 - Errors: `{ status, message, category, errors[] }`. `429` with `policyName` `DAILY` is `quota_exhausted`, otherwise
   `rate_limited`. `423 Locked` retries after 2 seconds. `477` (account moving data centers) is `unavailable` with its
@@ -264,11 +265,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `default`; how long archived records are listed; the private app tier limits by plan; whether an account without leads refuses the list of leads and an activity's links to leads, and with which
   status; which owner fields hold a queue's name.
 
-- Changes: proof `app`, with version 3 of the request signature and `clientSecret`; without it the connector reports no
-  changes. The operator subscribes once in the app's webhook settings, so `watch` sends nothing. Both the classic events
-  (`contact.creation`) and the `object.*` events are read. An `associationChange` is an update of the record it is from.
-  A merge gives one `merged` for each record that is gone and an update of the one that is left. Users are left out: the
-  event names a user record, not the owner that a unified user is.
+- Webhooks are for version 2 of gimble (https://github.com/BlueRival/gimble/issues/80). The connector read them until
+  0.0.26, whose `src/changes.ts` and `src/map/event.ts` hold the working code: version 3 of the request signature, made
+  with `clientSecret`, over both the classic events (`contact.creation`) and the `object.*` events.
 - What webhooks send, seen in an account on 2026-12-27 with contacts, companies and deals, subscribed in both formats:
   - The type of an event is in `subscriptionType`, in both formats. No event had `eventType`, which one sample of the
     guide shows. It is still read when the other is missing.
@@ -278,5 +277,5 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `creation` or `deletion` is sent for them.
   - Events arrive within about a second. Nothing arrived for changes made in the first 10 seconds after the
     subscriptions were deployed, and everything did from 90 seconds on.
-- Unsettled for changes: what a restore sends, because it can only be made in HubSpot's own pages; whether an app whose
+- Unsettled for webhooks: what a restore sends, because it can only be made in HubSpot's own pages; whether an app whose
   sign-in is a service key can receive events.

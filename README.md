@@ -18,13 +18,13 @@
 
 There are two ways to link HubSpot accounts:
 
-- A service key links your own account. There is no app to make. It cannot receive changes.
-- An app with OAuth links your customers' accounts, and receives changes.
+- A service key links your own account. There is no app to make.
+- An app with OAuth links your customers' accounts.
 
 ### 1. Install
 
 ```sh
-npm install @gimble/core @gimble/hubspot
+npm install @gimble/core @gimble/hubspot @gimble/express @gimble/storage-postgres
 ```
 
 ### 2a. Make a service key, for your own account
@@ -44,12 +44,13 @@ From HubSpot: [Create a new app using the CLI](https://developers.hubspot.com/do
 1. Install the HubSpot CLI, sign in with `hs account auth`, and run `hs project create`. Choose **App** and **OAuth**.
 2. Choose the distribution. `private` installs in the accounts that you put on a list. `marketplace` is for an app that you
    will list on the HubSpot Marketplace.
-3. In `app-hsmeta.json`, set the return address and the scopes. The address must use https, except on `http://localhost`:
+3. In `app-hsmeta.json`, set the return address and the scopes. The return address is the `publicUrl` of your
+   transport, then `/hubspot/return`. It must use https, except on `http://localhost`:
 
 ```json
 "auth": {
   "type": "oauth",
-  "redirectUrls": ["https://app.example.com/crm/callback"],
+  "redirectUrls": ["https://app.example.com/api/crm/hubspot/return"],
   "requiredScopes": [
     "oauth",
     "crm.objects.companies.read",
@@ -91,66 +92,93 @@ optional scope only after an admin of their account allows it: **Connected Apps*
 
 ### 3. Options
 
-| Option           | Required    | What it is                                                                                      |
-| ---------------- | ----------- | ----------------------------------------------------------------------------------------------- |
-| `clientId`       | with an app | The client id of the app. Leave it out to link with a service key.                              |
-| `clientSecret`   | with an app | The client secret of the app. It also checks the changes HubSpot sends.                         |
-| `scopes`         | no          | The scopes to ask for, when they differ from the list above.                                    |
-| `defaultVersion` | no          | The version of the vendor's API for new connections. There is one so far, which is the default. |
-| `timeoutMs`      | no          | How long a request may take, in milliseconds. The default is 30,000.                            |
+`new HubSpot(options)` takes these. All of them are optional.
 
-### 4. Link an account
+| Option           | What it is                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `clientId`       | The client id of the app. With it and `clientSecret`, people can sign in through the browser. |
+| `clientSecret`   | The client secret of the app.                                                                 |
+| `scopes`         | The scopes to ask for, when they differ from the list above.                                  |
+| `defaultVersion` | The version of HubSpot's API for new connections. There is one so far, which is the default.  |
+| `limits`         | The request limits, in place of the ones under [Request limits](#request-limits).             |
+| `timeoutMs`      | How long one try of a request may take, in milliseconds. The default is 30,000.               |
 
-The code of a link is the same for every CRM. The [functions of `@gimble/core`](https://github.com/BlueRival/gimble#functions)
-say what `setup`, `connection` and `update` are. [`createApp`](https://github.com/BlueRival/gimble#createapp) does these
-steps for you; its return address is `<publicUrl>/callback`.
-
-With an app:
+### 4. Add it to the core
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/core';
-import { hubspot } from '@gimble/hubspot';
+import { createCore } from '@gimble/core';
+import { ExpressTransport } from '@gimble/express';
+import { HubSpot } from '@gimble/hubspot';
+import { PostgresStorage } from '@gimble/storage-postgres';
 
-const options = { clientId: '...', clientSecret: '...' };
-const returnUrl = 'https://app.example.com/crm/callback';
-
-const step = await startSetup({ connector: hubspot, options, returnUrl });
-// { ok: true, value: { kind: 'redirect', setup: '...', url: 'https://...' } }: send the browser to `url`
-
-// At the return address, with the `setup` you kept and the query of the request:
-const ready = await continueSetup({ connector: hubspot, options, setup, input: Object.fromEntries(url.searchParams) });
-// { ok: true, value: { kind: 'ready', connection: '...' } }: store `connection` as a secret
-
-const opened = await connect({ connector: hubspot, options, connection, update });
+const core = createCore({
+  encryptionKey: process.env.GIMBLE_KEY,
+  storage: new PostgresStorage({ url: process.env.DATABASE_URL }),
+  transport: new ExpressTransport({
+    app,
+    publicUrl: 'https://app.example.com/api/crm',
+    userId: (request) => request.session.userId,
+  }),
+  connectors: [new HubSpot({ clientId: '...', clientSecret: '...' })],
+});
+await core.start();
+const hubspot = core.connector('hubspot');
 ```
 
-With a service key, setup shows a form with one field:
+### 5. Link an account
+
+With an app, in the browser. Send the person to `url`, and keep `id` with your customer:
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/core';
-import { hubspot } from '@gimble/hubspot';
-
-const options = {};
-const step = await startSetup({ connector: hubspot, options, returnUrl: 'https://app.example.com/crm/callback' });
-// { ok: true, value: { kind: 'form', setup: '...', fields: [...] } }: show the fields to the user
-
-const ready = await continueSetup({ connector: hubspot, options, setup, input: { accessToken: '...' } });
-// { ok: true, value: { kind: 'ready', connection: '...' } }: store `connection` as a secret
-
-const opened = await connect({ connector: hubspot, options, connection, update });
+const { id, url } = await hubspot.auth.oauth.create({
+  userId: request.session.userId,
+  successUrl: 'https://app.example.com/crm/linked',
+  failureUrl: 'https://app.example.com/crm/not-linked',
+});
 ```
 
-### 5. What your customer does
+With a service key or the token of a private app. This works with an app and without one:
+
+```js
+const made = await hubspot.auth.key.create({ accessToken: '...' });
+// { ok: true, id: '...' }
+```
+
+Then read and write:
+
+```js
+const crm = await hubspot.connect(id);
+const page = await crm.contacts.list({ pageSize: 50 });
+```
+
+What each of these does is in the [README of `@gimble/core`](https://github.com/BlueRival/gimble#readme).
+
+### 6. What your customer does
 
 With an app, they sign in to HubSpot, choose the account, and approve the scopes. Each sign-in links one account.
 
-To receive changes, see [Changes](#changes).
-
 ## Request limits
 
-The connector paces requests to the limits of a HubSpot marketplace app: 110 requests per 10 seconds for each
-connected account, and 5 per second for searches. A service key and a private app have lower limits, which depend on the account's plan. When you connect with
-one of them, pass the limits of that plan in `limitsOverride`.
+The connector paces its requests for each HubSpot account:
+
+- An account that signed in through your app: 110 requests per 10 seconds, the limit of a HubSpot marketplace app.
+- An account linked with a key: 100 requests per 10 seconds, the limit of HubSpot's Free and Starter plans. Professional
+  and Enterprise allow 190.
+- Searches: 5 per second.
+
+For an account on a higher plan, pass all the limits yourself:
+
+```js
+const objects = ['company', 'contact', 'lead', 'deal', 'note', 'task', 'call', 'meeting', 'email'];
+const searches = objects.map((object) => `${object}.search`);
+
+new HubSpot({
+  limits: [
+    { kind: 'rate', scope: 'tenant', limit: 190, windowMs: 10_000 },
+    { kind: 'rate', scope: 'tenant', operations: searches, limit: 5, windowMs: 1000 },
+  ],
+});
+```
 
 In an account with very many fields, each list and get takes one request more, because the names of the fields do not fit
 in an address. To avoid that, name the custom fields you need in `fields`.
@@ -230,21 +258,6 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   company it had stays linked in HubSpot, without the mark. An update that changes links takes several calls. When one
   fails, part of the change can be done; sending the same update again finishes it. A contact's `birthday`
   is read when HubSpot's date of birth, which is free text, holds a date such as `1990-05-17`.
-
-## Changes
-
-HubSpot sends the changes of every connected account to one address of your app. Set it up once, in the webhook settings
-of the app: enter the address your application passes to `watch`, and subscribe to the events you want. The connector
-reads creation, deletion, privacy deletion, restore, merge, property change and association change, for companies,
-contacts, leads, deals, tasks, calls, meetings, notes and emails.
-
-- `crm.changes.watch` sends nothing to HubSpot, so its `objectTypes` do not limit what arrives. Your subscriptions do.
-- Every request is checked with the app's `clientSecret`. Without it the connector reports no changes.
-- Pass `receiveChanges` the public address that HubSpot called, because it is a part of the signature.
-- A request that takes more than 5 minutes to arrive is refused.
-- New subscriptions can take a minute or two to start. Changes made before that are not reported.
-- Events for leads, tasks, calls, meetings, notes and emails exist only in HubSpot's newer format (`object.creation` and
-  the like), which HubSpot calls a beta. For companies and contacts both formats are read.
 
 ## Changes since a time
 

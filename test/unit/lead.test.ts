@@ -2,7 +2,6 @@ import { FieldDefinition, LeadCreate, LeadUpdate, ListQuery, RemoteId, SearchQue
 import { TenantSettings, type FieldCache } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { leads } from '../../src/lead.js';
-import { manifest } from '../../src/manifest.js';
 import { leadOf, leadProperties } from '../../src/map/lead.js';
 import { callContext, fakeHttp } from './http.js';
 
@@ -369,10 +368,5 @@ describe('lead handlers', () => {
     expect(sent[0]?.body).toMatchObject({
       value: { filterGroups: [{ filters: [{ propertyName: 'hs_lead_name', operator: 'EQ', value: 'Ada Example' }] }] },
     });
-  });
-
-  it('counts a lead search against the search limit', () => {
-    const rule = manifest.limits.find((limit) => limit.operations?.includes('contact.search'));
-    expect(rule?.operations).toContain('lead.search');
   });
 });
