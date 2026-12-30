@@ -10,7 +10,7 @@
 
 **The HubSpot connector of [gimble](https://github.com/BlueRival/gimble), which puts one interface in front of many CRM systems.**
 
-[Documentation](https://bluerival.com/oss/gimble/hubspot) &middot; [Change log](https://github.com/BlueRival/gimble-hubspot-connector/blob/main/CHANGELOG.md)
+[Documentation](https://bluerival.com/oss/gimble/crms#hubspot) &middot; [Change log](https://github.com/BlueRival/gimble-hubspot-connector/blob/main/CHANGELOG.md)
 
 <br clear="right">
 
@@ -265,4 +265,4 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 list runs can be missing from it. When you sync in windows, start each window a few minutes before the end of the last
 one, and upsert by id: a record can come more than once.
 
-Home page: https://bluerival.com/oss/gimble/hubspot
+Home page: https://bluerival.com/oss/gimble/crms#hubspot
