@@ -77,7 +77,7 @@ describe('noteCreated', () => {
   it('places the note on the timeline now and links it with the default type of each object', () => {
     const links = [
       { objectType: 'contact', id: '31' },
-      { objectType: 'company', id: '6' },
+      { objectType: 'organization', id: '6' },
       { objectType: 'deal', id: '9' },
       { objectType: 'lead', id: '12' },
     ];

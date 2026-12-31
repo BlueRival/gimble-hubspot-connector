@@ -30,7 +30,7 @@ export const limits: readonly LimitRule[] = [
     kind: 'rate',
     scope: 'tenant',
     operations: [
-      'company.search',
+      'organization.search',
       'contact.search',
       'lead.search',
       'deal.search',

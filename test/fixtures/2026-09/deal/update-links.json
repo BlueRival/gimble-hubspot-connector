@@ -4,7 +4,7 @@
   "input": {
     "id": "901",
     "changes": {
-      "companyId": "702",
+      "organizationId": "702",
       "contactIds": [
         "602",
         "603"

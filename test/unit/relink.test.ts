@@ -1,6 +1,6 @@
 import {
-  CompanyCreate,
-  CompanyUpdate,
+  OrganizationCreate,
+  OrganizationUpdate,
   ContactCreate,
   ContactUpdate,
   DealUpdate,
@@ -11,7 +11,7 @@ import {
 } from '@gimble/core';
 import { fail, type HttpRequest } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
 import { emails } from '../../src/email.js';
@@ -44,20 +44,20 @@ const one = (target: string, ...types: (readonly [number, string?])[]) => ({
   ],
 });
 
-describe('changing the primary company', () => {
-  const change = async (companyId: string | undefined, answers: readonly object[]) => {
+describe('changing the primary organization', () => {
+  const change = async (organizationId: string | undefined, answers: readonly object[]) => {
     const { http, sent } = fakeHttp([record, ...answers]);
     const edit =
-      companyId === undefined
-        ? { changes: ContactUpdate.parse({}), options: { clear: ['companyId'] } }
-        : { changes: ContactUpdate.parse({ companyId }), options: {} };
+      organizationId === undefined
+        ? { changes: ContactUpdate.parse({}), options: { clear: ['organizationId'] } }
+        : { changes: ContactUpdate.parse({ organizationId }), options: {} };
     return { got: await contacts.update(callContext(http), id, edit), sent: sentTo(sent) };
   };
 
   it('takes the mark from the old one, which stays linked, and keeps the labels of the new one', async () => {
     const found = linked(to('1', type(1), type(279)), to('2', type(279), type(36, 'USER_DEFINED')));
     const { got, sent } = await change('2', [found, done, done, record, linked(to('2', type(1)))]);
-    expect(got).toMatchObject({ ok: true, value: { companyId: '2' } });
+    expect(got).toMatchObject({ ok: true, value: { organizationId: '2' } });
     expect(sent.slice(0, 5)).toEqual([
       ['GET objects/contacts/901', undefined],
       ['POST associations/contacts/companies/batch/read', { inputs: [{ id: '901' }] }],
@@ -67,30 +67,33 @@ describe('changing the primary company', () => {
     ]);
   });
 
-  it('links a company that was not linked, and changes nothing when it is the primary one already', async () => {
+  it('links an organization that was not linked, and changes nothing when it is the primary one already', async () => {
     const fresh = await change('2', [nothing, done, record, linked(to('2', type(1)))]);
     expect(fresh.sent[2]).toEqual(['POST associations/contacts/companies/batch/create', one('2', [1])]);
     const same = await change('2', [linked(to('2', type(1))), record, linked(to('2', type(1)))]);
     expect(same.sent.map(([request]) => request)).not.toContain('POST associations/contacts/companies/batch/create');
   });
 
-  it('unlinks the only company when it is cleared, because HubSpot would mark it again', async () => {
+  it('unlinks the only organization when it is cleared, because HubSpot would mark it again', async () => {
     const { sent } = await change(undefined, [linked(to('1', type(1), type(279))), done, record, nothing]);
     const unlink = { inputs: [{ from: { id: '901' }, to: [{ id: '1' }] }] };
     expect(sent[2]).toEqual(['POST associations/contacts/companies/batch/archive', unlink]);
   });
 
-  it('only takes the mark away when the company is cleared and others stay', async () => {
+  it('only takes the mark away when the organization is cleared and others stay', async () => {
     const two = linked(to('1', type(1)), to('2', type(279)));
     const { got, sent } = await change(undefined, [two, done, record, nothing]);
     expect(sent[2]).toEqual(['POST associations/contacts/companies/batch/labels/archive', one('1', [1])]);
     expect(sent).toHaveLength(5);
-    expect(got.ok && got.value.companyId).toBeUndefined();
+    expect(got.ok && got.value.organizationId).toBeUndefined();
   });
 
   it('says which part was refused when HubSpot answers with errors', async () => {
     const { got } = await change('2', [nothing, { status: 'COMPLETE', results: [], errors: [{ message: 'no' }] }]);
-    expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'companyId' }] } });
+    expect(got).toMatchObject({
+      ok: false,
+      error: { code: 'validation_failed', issues: [{ path: 'organizationId' }] },
+    });
   });
 
   it.each([1, 2, 3])('stops at a failed request (%i)', async (at) => {
@@ -100,10 +103,10 @@ describe('changing the primary company', () => {
     expect(got.got.ok).toBe(at === 2);
   });
 
-  it('sets the company of a new contact', async () => {
+  it('sets the organization of a new contact', async () => {
     const { http, sent } = fakeHttp([record]);
-    const got = await contacts.create(callContext(http), ContactCreate.parse({ lastName: 'A', companyId: '2' }));
-    expect(got).toMatchObject({ ok: true, value: { companyId: '2' } });
+    const got = await contacts.create(callContext(http), ContactCreate.parse({ lastName: 'A', organizationId: '2' }));
+    expect(got).toMatchObject({ ok: true, value: { organizationId: '2' } });
     expect(sentTo(sent)[0]?.[1]).toMatchObject({ associations: [{ to: { id: '2' } }] });
   });
 });
@@ -122,7 +125,7 @@ describe('changing every link', () => {
 
   it('sends the fields first, and links a note to exactly the records given', async () => {
     const { http, sent } = fakeHttp([record, linked(to('1', type(202))), done, nothing, done, nothing, nothing]);
-    const links = [{ objectType: 'company', id: '5' }];
+    const links = [{ objectType: 'organization', id: '5' }];
     await notes.update?.(callContext(http), id, { changes: NoteUpdate.parse({ body: 'x', links }), options: {} });
     expect(sentTo(sent).slice(0, 5)).toEqual([
       ['PATCH objects/notes/901', { properties: { hs_note_body: 'x' } }],
@@ -152,14 +155,14 @@ describe('changing every link', () => {
     const refusal = fail('permission_denied', 'No.', { retryable: false });
     const json: typeof http.json = async (request, schema, classifier) =>
       request.url.includes('/0-1/') ? refusal : http.json(request, schema, classifier);
-    const changes = NoteUpdate.parse({ links: [{ objectType: 'company', id: '5' }] });
+    const changes = NoteUpdate.parse({ links: [{ objectType: 'organization', id: '5' }] });
     expect(await notes.update?.(callContext({ ...http, json }), id, { changes, options: {} })).toEqual(refusal);
   });
 
   it.each([
-    ['5', 'company', 'permission_denied', true],
+    ['5', 'organization', 'permission_denied', true],
     ['5', 'lead', 'permission_denied', false],
-    ['5', 'company', 'unavailable', false],
+    ['5', 'organization', 'unavailable', false],
   ] as const)('to %s, a %s, when the links to leads give %s', async (...[to, objectType, code, ok]) => {
     const { http } = fakeHttp([record, nothing, nothing, done, nothing, record, nothing, nothing, nothing, nothing]);
     const refusal = fail(code, 'No.', { retryable: false });
@@ -222,31 +225,34 @@ describe('the attendees of a meeting', () => {
   });
 });
 
-describe('the parent of a company', () => {
-  it('is set on a new company, which does not show it yet', async () => {
+describe('the parent of an organization', () => {
+  it('is set on a new organization, which does not show it yet', async () => {
     const { http, sent } = fakeHttp([record, record]);
-    const got = await companies.create(callContext(http), CompanyCreate.parse({ name: 'A', parentCompanyId: '2' }));
-    expect(got).toMatchObject({ ok: true, value: { parentCompanyId: '2' } });
+    const got = await organizations.create(
+      callContext(http),
+      OrganizationCreate.parse({ name: 'A', parentOrganizationId: '2' }),
+    );
+    expect(got).toMatchObject({ ok: true, value: { parentOrganizationId: '2' } });
     expect(sent[0]?.body).toHaveProperty('value.associations.0.types.0.associationTypeId', 14);
-    await companies.create(callContext(http), CompanyCreate.parse({ name: 'A' }));
+    await organizations.create(callContext(http), OrganizationCreate.parse({ name: 'A' }));
     expect(sent[1]?.body).not.toHaveProperty('value.associations');
   });
 
   it('is changed through its association, and given back as written', async () => {
     const stale = { ...record, properties: { name: 'A', hs_parent_company_id: '1' } };
     const { http, sent } = fakeHttp([stale, linked(to('1', type(14))), done, done, stale]);
-    const changes = CompanyUpdate.parse({ parentCompanyId: '2' });
-    const got = await companies.update(callContext(http), id, { changes, options: {} });
-    expect(got).toMatchObject({ ok: true, value: { parentCompanyId: '2' } });
+    const changes = OrganizationUpdate.parse({ parentOrganizationId: '2' });
+    const got = await organizations.update(callContext(http), id, { changes, options: {} });
+    expect(got).toMatchObject({ ok: true, value: { parentOrganizationId: '2' } });
     expect(sentTo(sent)[3]).toEqual(['POST associations/companies/companies/batch/create', one('2', [14])]);
   });
 
   it('is cleared without writing the property that shows it', async () => {
     const shown = { ...record, properties: { name: 'A', hs_parent_company_id: '1' } };
     const { http, sent } = fakeHttp([shown, linked(to('1', type(14))), done, shown]);
-    const edit = { changes: CompanyUpdate.parse({}), options: { clear: ['parentCompanyId'] } };
-    const got = await companies.update(callContext(http), id, edit);
-    expect(got.ok && 'parentCompanyId' in got.value).toBe(false);
+    const edit = { changes: OrganizationUpdate.parse({}), options: { clear: ['parentOrganizationId'] } };
+    const got = await organizations.update(callContext(http), id, edit);
+    expect(got.ok && 'parentOrganizationId' in got.value).toBe(false);
     expect(sentTo(sent)[0]).toEqual(['GET objects/companies/901', undefined]);
   });
 });

@@ -140,7 +140,7 @@ describe('meetingCreated', () => {
   it('links the meeting with the default type of each object and sets nothing else', () => {
     const links = [
       { objectType: 'contact', id: '31' },
-      { objectType: 'company', id: '6' },
+      { objectType: 'organization', id: '6' },
       { objectType: 'deal', id: '9' },
     ];
     expect(meetingCreated(write({ links }))).toEqual({

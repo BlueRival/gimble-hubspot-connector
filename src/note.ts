@@ -25,7 +25,7 @@ export const notes: ObjectHandler<Note, NoteCreate, NoteUpdate> = objectHandler<
   relinks: activityRelinks(noteLinks),
 });
 
-/** What notes support. A note links only to contacts, companies, deals and leads. */
+/** What notes support. A note links only to contacts, organizations, deals and leads. */
 export const noteFeatures: FeatureOf<'note'> = {
   modifiedSince: 'best_effort',
   searchFields: [],

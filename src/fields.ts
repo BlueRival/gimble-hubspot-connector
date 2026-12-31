@@ -10,7 +10,7 @@ import { classify } from './classify.js';
 import { callUnified } from './map/call.js';
 import { emailUnified } from './map/email.js';
 import { meetingUnified } from './map/meeting.js';
-import { companyUnified } from './map/company.js';
+import { organizationUnified } from './map/organization.js';
 import { contactUnified } from './map/contact.js';
 import { dealUnified } from './map/deal.js';
 import { leadUnified } from './map/lead.js';
@@ -26,7 +26,7 @@ type WithFields = Exclude<ObjectType, 'user' | 'pipeline'>;
 
 /** The HubSpot object behind each unified object with fields, with the properties behind unified fields. */
 const objects: Readonly<Record<WithFields, { readonly name: string; readonly unified: UnifiedProperties }>> = {
-  company: { name: 'companies', unified: companyUnified },
+  organization: { name: 'companies', unified: organizationUnified },
   contact: { name: 'contacts', unified: contactUnified },
   lead: { name: 'leads', unified: leadUnified },
   deal: { name: 'deals', unified: dealUnified },

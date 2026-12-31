@@ -1,11 +1,11 @@
-import { CompanyUpdate, FieldDefinition } from '@gimble/core';
+import { OrganizationUpdate, FieldDefinition } from '@gimble/core';
 import { TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companyOf, companyProperties } from '../../src/map/company.js';
+import { organizationOf, organizationProperties } from '../../src/map/organization.js';
 
 const definition = (key: string, type: FieldDefinition['type'], extra: object = {}) =>
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key,
     label: key,
     type,
@@ -29,7 +29,7 @@ const definitions = [
   definition('name', 'text', { custom: false, unifiedField: 'name' }),
 ];
 const view = { definitions, settings: TenantSettings.parse({ defaultCurrency: 'USD' }) };
-const write = (changes: object) => CompanyUpdate.parse(changes);
+const write = (changes: object) => OrganizationUpdate.parse(changes);
 
 const record = (properties: Record<string, string | null>) => ({
   id: '12',
@@ -38,9 +38,9 @@ const record = (properties: Record<string, string | null>) => ({
   updatedAt: '2026-01-03T03:04:05.000Z',
 });
 
-describe('companyOf', () => {
-  it('maps the standard properties to the unified company', () => {
-    const company = companyOf(
+describe('organizationOf', () => {
+  it('maps the standard properties to the unified organization', () => {
+    const organization = organizationOf(
       record({
         name: 'Example Ltd',
         domain: 'WWW.Example.com',
@@ -51,14 +51,14 @@ describe('companyOf', () => {
       }),
       view,
     );
-    expect(company).toMatchObject({
+    expect(organization).toMatchObject({
       id: '12',
       name: 'Example Ltd',
       domain: 'example.com',
       employeeCount: 25,
       annualRevenue: { amount: '1000.50', currency: 'USD' },
       ownerId: '77',
-      parentCompanyId: '9',
+      parentOrganizationId: '9',
       createdAt: '2026-01-02T03:04:05.000Z',
       status: 'active',
       emails: [],
@@ -66,40 +66,42 @@ describe('companyOf', () => {
   });
 
   it('falls back to the domain, then the id, when the name is empty', () => {
-    expect(companyOf(record({ name: '', domain: 'example.com' }), view).name).toBe('example.com');
-    expect(companyOf(record({ name: null }), view).name).toBe('12');
+    expect(organizationOf(record({ name: '', domain: 'example.com' }), view).name).toBe('example.com');
+    expect(organizationOf(record({ name: null }), view).name).toBe('12');
   });
 
   it('leaves out an employee count that is not a whole number', () => {
-    expect(companyOf(record({ name: 'A', numberofemployees: '2.5' }), view)).not.toHaveProperty('employeeCount');
+    expect(organizationOf(record({ name: 'A', numberofemployees: '2.5' }), view)).not.toHaveProperty('employeeCount');
   });
 
   it('reads the phone and the address', () => {
-    const company = companyOf(
+    const organization = organizationOf(
       record({ name: 'A', phone: '+1 555 0100', address: '1 Main St', city: 'Springfield', hs_country_code: 'US' }),
       view,
     );
-    expect(company.phones).toEqual([{ number: '+1 555 0100', kind: 'work', primary: true }]);
-    expect(company.addresses).toEqual([{ kind: 'other', line1: '1 Main St', city: 'Springfield', countryCode: 'US' }]);
+    expect(organization.phones).toEqual([{ number: '+1 555 0100', kind: 'work', primary: true }]);
+    expect(organization.addresses).toEqual([
+      { kind: 'other', line1: '1 Main St', city: 'Springfield', countryCode: 'US' },
+    ]);
   });
 
   it('reads an address that has no country code', () => {
-    const company = companyOf(record({ name: 'A', city: 'Springfield', country: 'Nowhere' }), view);
-    expect(company.addresses).toEqual([{ kind: 'other', city: 'Springfield', country: 'Nowhere' }]);
+    const organization = organizationOf(record({ name: 'A', city: 'Springfield', country: 'Nowhere' }), view);
+    expect(organization.addresses).toEqual([{ kind: 'other', city: 'Springfield', country: 'Nowhere' }]);
   });
 
   it('has no phone or address when the properties are empty', () => {
-    const company = companyOf(record({ name: 'A', phone: '', city: null }), view);
-    expect(company.phones).toEqual([]);
-    expect(company.addresses).toEqual([]);
+    const organization = organizationOf(record({ name: 'A', phone: '', city: null }), view);
+    expect(organization.phones).toEqual([]);
+    expect(organization.addresses).toEqual([]);
   });
 
   it('converts custom properties by their definition and skips what does not parse', () => {
-    const company = companyOf(
+    const organization = organizationOf(
       record({ name: 'A', tier: 'gold', tags: 'a;b', vip: 'true', budget: '5', renewal: 'soon', unknown: 'x' }),
       view,
     );
-    expect(company.customFields).toEqual({
+    expect(organization.customFields).toEqual({
       tier: { type: 'enum', value: 'gold' },
       tags: { type: 'multi_enum', value: ['a', 'b'] },
       vip: { type: 'boolean', value: true },
@@ -108,9 +110,9 @@ describe('companyOf', () => {
   });
 });
 
-describe('companyProperties', () => {
+describe('organizationProperties', () => {
   it('maps a create to HubSpot properties, replacing every part of the address', () => {
-    const sent = companyProperties(
+    const sent = organizationProperties(
       write({
         name: 'Example Ltd',
         employeeCount: 3,
@@ -142,21 +144,21 @@ describe('companyProperties', () => {
   });
 
   it('empties the phone and the address when the lists are empty', () => {
-    expect(companyProperties(write({ phones: [], addresses: [] }), view)).toEqual({
+    expect(organizationProperties(write({ phones: [], addresses: [] }), view)).toEqual({
       ok: true,
       value: { phone: '', address: '', address2: '', city: '', state: '', zip: '', country: '', hs_country_code: '' },
     });
   });
 
   it('empties the properties behind the fields an update clears', () => {
-    expect(companyProperties(write({}), view, ['domain', 'employeeCount'])).toEqual({
+    expect(organizationProperties(write({}), view, ['domain', 'employeeCount'])).toEqual({
       ok: true,
       value: { domain: '', numberofemployees: '' },
     });
   });
 
   it('refuses an amount in another currency than the account currency', () => {
-    const sent = companyProperties(write({ annualRevenue: { amount: '10', currency: 'EUR' } }), view);
+    const sent = organizationProperties(write({ annualRevenue: { amount: '10', currency: 'EUR' } }), view);
     expect(sent).toMatchObject({ ok: false, error: { code: 'validation_failed' } });
   });
 
@@ -165,7 +167,7 @@ describe('companyProperties', () => {
       { number: '1', kind: 'work' as const, primary: true },
       { number: '2', kind: 'mobile' as const, primary: false },
     ];
-    expect(companyProperties(write({ phones }), view)).toMatchObject({
+    expect(organizationProperties(write({ phones }), view)).toMatchObject({
       ok: false,
       error: { code: 'validation_failed' },
     });

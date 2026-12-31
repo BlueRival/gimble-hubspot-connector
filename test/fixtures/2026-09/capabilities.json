@@ -75,7 +75,7 @@
           "search"
         ]
       },
-      "company": {
+      "organization": {
         "modifiedSince": "best_effort",
         "searchFields": [
           "domain",
@@ -128,7 +128,7 @@
             "requiredOnCreate": false,
             "clearable": true
           },
-          "parentCompanyId": {
+          "parentOrganizationId": {
             "readable": true,
             "writable": "always",
             "requiredOnCreate": false,
@@ -163,6 +163,12 @@
             "writable": "never",
             "requiredOnCreate": false,
             "clearable": false
+          },
+          "type": {
+            "readable": true,
+            "writable": "create_only",
+            "requiredOnCreate": false,
+            "clearable": false
           }
         },
         "operations": [
@@ -173,6 +179,12 @@
           "delete",
           "search",
           "list_deleted"
+        ],
+        "types": [
+          {
+            "key": "company",
+            "label": "Company"
+          }
         ]
       },
       "contact": {
@@ -217,7 +229,7 @@
             "requiredOnCreate": false,
             "clearable": true
           },
-          "companyId": {
+          "organizationId": {
             "readable": true,
             "writable": "always",
             "requiredOnCreate": false,
@@ -306,7 +318,7 @@
             "requiredOnCreate": false,
             "clearable": false
           },
-          "companyName": {
+          "organizationName": {
             "readable": true,
             "writable": "always",
             "requiredOnCreate": false,
@@ -366,7 +378,7 @@
             "requiredOnCreate": false,
             "clearable": false
           },
-          "convertedCompanyId": {
+          "convertedOrganizationId": {
             "readable": true,
             "writable": "never",
             "requiredOnCreate": false,
@@ -436,7 +448,7 @@
             "requiredOnCreate": false,
             "clearable": true
           },
-          "companyId": {
+          "organizationId": {
             "readable": true,
             "writable": "always",
             "requiredOnCreate": false,

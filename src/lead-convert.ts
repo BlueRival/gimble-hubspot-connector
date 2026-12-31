@@ -4,13 +4,13 @@
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/leads/guide ("If you remove all primary
 // associations to the lead, the lead will automatically be deleted")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide (580 and 582, "Lead
-// to primary" company and deal)
+// to primary" organization and deal)
 // https://developers.hubspot.com/docs/api-reference/latest/crm/pipelines/guide
 // Seen on an account on 2026-12-28: a stage of a lead pipeline has `leadState` in its metadata, `QUALIFIED` for one
 // that counts as converted. HubSpot deleted every lead that got another primary contact, within seconds, so a lead
 // converts into its own contact only.
 import {
-  CompanyCreate,
+  OrganizationCreate,
   DealCreate,
   type LeadConvert,
   type LeadConvertResult,
@@ -20,15 +20,15 @@ import {
 import { type CallContext, fail, type HttpRequest, type Outcome } from '@gimble/core/connector';
 import { objectsUrl, pipelinesUrl } from './api.js';
 import { classify } from './classify.js';
-import { companies } from './company.js';
+import { organizations } from './organization.js';
 import { deals } from './deal.js';
 import {
-  contactToCompany,
-  leadToCompany,
+  contactToOrganization,
+  leadToOrganization,
   leadToDeal,
-  primaryCompanies,
+  primaryOrganizations,
   primaryContacts,
-  primaryLeadCompanies,
+  primaryLeadOrganizations,
 } from './links.js';
 import { convertedStages, leadPipeline, leadStage } from './map/lead.js';
 import { entry, invalid } from './map/record.js';
@@ -62,28 +62,31 @@ async function stageFor(ctx: CallContext, id: RemoteId): Promise<Outcome<string>
     : { ok: true, value: stage };
 }
 
-/** The company to convert into: one that is there, one to make, or none. */
+/** The organization to convert into: one that is there, one to make, or none. */
 interface Target {
   readonly id?: string;
-  readonly create?: CompanyCreate;
+  readonly create?: OrganizationCreate;
 }
 
-/** The company the lead already links to, else one made from the company name and website of its contact. */
-async function ownCompany(
+/** The organization the lead already links to, else one made from the organization name and website of its contact. */
+async function ownOrganization(
   ctx: CallContext,
   { id, contactId, ownerId }: { readonly id: RemoteId; readonly contactId: string; readonly ownerId?: RemoteId },
 ): Promise<Outcome<Target>> {
-  const linked = await primaryLeadCompanies(ctx, [id]);
+  const linked = await primaryLeadOrganizations(ctx, [id]);
   if (!linked.ok) return linked;
-  const companyId = linked.value.get(id);
-  if (companyId !== undefined) return { ok: true, value: { id: companyId } };
+  const organizationId = linked.value.get(id);
+  if (organizationId !== undefined) return { ok: true, value: { id: organizationId } };
   const people = await peopleOf(ctx, [contactId]);
   if (!people.ok) return people;
-  const { companyName: name, website } = people.value.get(contactId) ?? {};
+  const { organizationName: name, website } = people.value.get(contactId) ?? {};
   if (name === undefined) {
-    return invalid('company', 'This lead has no company name to make a company from. Write its companyName first.');
+    return invalid(
+      'organization',
+      'This lead has no organization name to make an organization from. Write its organizationName first.',
+    );
   }
-  const create = CompanyCreate.parse({ name, ...entry('website', website), ...entry('ownerId', ownerId) });
+  const create = OrganizationCreate.parse({ name, ...entry('website', website), ...entry('ownerId', ownerId) });
   return { ok: true, value: { create } };
 }
 
@@ -104,7 +107,7 @@ interface Plan {
   readonly input: LeadConvert;
   readonly stage: string;
   readonly contactId: RemoteId;
-  readonly company: Target;
+  readonly organization: Target;
 }
 
 /** The primary contact of the lead, which is the person it becomes, or why it cannot become the one asked for. */
@@ -127,16 +130,16 @@ async function planned(ctx: CallContext, id: RemoteId, input: LeadConvert): Prom
   const contact = await ownContact(ctx, id, input);
   if (!contact.ok) return contact;
   const plan = { id, input, stage: stage.value, contactId: contact.value };
-  const { company, ownerId } = input;
-  if (company.mode === 'none') return { ok: true, value: { ...plan, company: {} } };
-  if (company.mode === 'existing') return { ok: true, value: { ...plan, company: { id: company.id } } };
-  const own = await ownCompany(ctx, { id, contactId: contact.value, ...entry('ownerId', ownerId) });
-  return own.ok ? { ok: true, value: { ...plan, company: own.value } } : own;
+  const { organization, ownerId } = input;
+  if (organization.mode === 'none') return { ok: true, value: { ...plan, organization: {} } };
+  if (organization.mode === 'existing') return { ok: true, value: { ...plan, organization: { id: organization.id } } };
+  const own = await ownOrganization(ctx, { id, contactId: contact.value, ...entry('ownerId', ownerId) });
+  return own.ok ? { ok: true, value: { ...plan, organization: own.value } } : own;
 }
 
 /** The ids of the records a lead becomes, as far as they are known, and the records made for it so far. */
 interface Progress {
-  readonly companyId?: RemoteId;
+  readonly organizationId?: RemoteId;
   readonly dealId?: RemoteId;
   readonly made: readonly RecordRef[];
 }
@@ -150,35 +153,42 @@ const primaryLink = (field: string, relation: Relink['relation'], id: string): R
   primary: true,
 });
 
-const companyStep: Step = async (ctx, { company }, progress) => {
-  if (company.create === undefined) {
+const organizationStep: Step = async (ctx, { organization }, progress) => {
+  if (organization.create === undefined) {
     return {
       ok: true,
-      value: company.id === undefined ? progress : { ...progress, companyId: RemoteId.parse(company.id) },
+      value:
+        organization.id === undefined ? progress : { ...progress, organizationId: RemoteId.parse(organization.id) },
     };
   }
-  const made = await companies.create(ctx, company.create);
+  const made = await organizations.create(ctx, organization.create);
   if (!made.ok) return made;
   const { id } = made.value;
-  return { ok: true, value: { companyId: id, made: [...progress.made, { objectType: 'company', id }] } };
+  return { ok: true, value: { organizationId: id, made: [...progress.made, { objectType: 'organization', id }] } };
 };
 
-/** Links the lead to the company, and the contact too when it has no primary company of its own. */
-const companyLinkStep: Step = async (ctx, { id, contactId }, progress) => {
-  const { companyId } = progress;
-  if (companyId === undefined) return { ok: true, value: progress };
-  const lead = await relinked(ctx, id, [primaryLink('company.id', leadToCompany, companyId)]);
+/** Links the lead to the organization, and the contact too when it has no primary organization of its own. */
+const organizationLinkStep: Step = async (ctx, { id, contactId }, progress) => {
+  const { organizationId } = progress;
+  if (organizationId === undefined) return { ok: true, value: progress };
+  const lead = await relinked(ctx, id, [primaryLink('organization.id', leadToOrganization, organizationId)]);
   if (!lead.ok) return lead;
-  const own = await primaryCompanies(ctx, [contactId]);
+  const own = await primaryOrganizations(ctx, [contactId]);
   if (!own.ok) return own;
   if (own.value.has(contactId)) return { ok: true, value: progress };
-  const contact = await relinked(ctx, contactId, [primaryLink('company.id', contactToCompany, companyId)]);
+  const contact = await relinked(ctx, contactId, [
+    primaryLink('organization.id', contactToOrganization, organizationId),
+  ]);
   return contact.ok ? { ok: true, value: progress } : contact;
 };
 
 const dealStep: Step = async (ctx, { input: { deal, ownerId }, contactId }, progress) => {
   if (deal === undefined) return { ok: true, value: progress };
-  const links = { contactIds: [contactId], ...entry('companyId', progress.companyId), ...entry('ownerId', ownerId) };
+  const links = {
+    contactIds: [contactId],
+    ...entry('organizationId', progress.organizationId),
+    ...entry('ownerId', ownerId),
+  };
   const made = await deals.create(ctx, DealCreate.parse({ ...deal, ...links }));
   if (!made.ok) return made;
   const { id } = made.value;
@@ -198,7 +208,7 @@ const stageStep: Step = async (ctx, { id, stage }, progress) => {
   return done.ok ? { ok: true, value: progress } : done;
 };
 
-const steps: readonly Step[] = [companyStep, companyLinkStep, dealStep, dealLinkStep, stageStep];
+const steps: readonly Step[] = [organizationStep, organizationLinkStep, dealStep, dealLinkStep, stageStep];
 
 export async function convertLead(
   ctx: CallContext,
@@ -215,7 +225,7 @@ export async function convertLead(
     }
     progress = done.value;
   }
-  const { companyId, dealId } = progress;
+  const { organizationId, dealId } = progress;
   const { contactId } = plan.value;
-  return { ok: true, value: { contactId, ...entry('companyId', companyId), ...entry('dealId', dealId) } };
+  return { ok: true, value: { contactId, ...entry('organizationId', organizationId), ...entry('dealId', dealId) } };
 }

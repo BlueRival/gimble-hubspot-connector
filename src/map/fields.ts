@@ -69,7 +69,7 @@ function optionsOf(property: Property, type: FieldType) {
 }
 
 /**
- * The properties HubSpot works out from what the connector writes elsewhere: the parent of a company from an
+ * The properties HubSpot works out from what the connector writes elsewhere: the parent of an organization from an
  * association, and the recipients of an email from its headers.
  */
 const workedOut: ReadonlySet<string> = new Set(['hs_parent_company_id', 'hs_email_to_email', 'hs_email_cc_email']);

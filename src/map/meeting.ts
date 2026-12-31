@@ -52,7 +52,7 @@ export const contactObject = '0-1';
 /** The objects a meeting links to: their object type ids, and the default type id of the association to them. */
 const targets = [
   { objectType: 'contact', object: contactObject, typeId: 200 },
-  { objectType: 'company', object: '0-2', typeId: 188 },
+  { objectType: 'organization', object: '0-2', typeId: 188 },
   { objectType: 'deal', object: '0-3', typeId: 212 },
   { objectType: 'lead', object: '0-136', typeId: 601, optional: true },
 ] as const;
@@ -62,7 +62,7 @@ export const meetingLinks: LinkSource = {
   object: '0-47',
   operation: 'meeting.associations',
   targets,
-  refusal: 'A meeting in this CRM links only to contacts, companies, deals and leads.',
+  refusal: 'A meeting in this CRM links only to contacts, organizations, deals and leads.',
 };
 
 /**

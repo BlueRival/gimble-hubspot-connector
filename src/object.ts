@@ -34,13 +34,13 @@ export interface Matcher {
 export interface ObjectSpec<R, U, L = Linked> {
   /** The unified object, which names the operations and the field definitions. */
   readonly objectType: ObjectType;
-  /** The object in HubSpot paths, such as `companies`. */
+  /** The object in HubSpot paths, such as `organizations`. */
   readonly path: string;
   /** The property that holds the time of the last change. */
   readonly modifiedProperty: string;
   /**
-   * Reads what the records with these ids link to, such as a contact's primary company. Absent for an object that reads
-   * no links.
+   * Reads what the records with these ids link to, such as a contact's primary organization. Absent for an object that
+   * reads no links.
    */
   readonly links?: (
     ctx: CallContext,

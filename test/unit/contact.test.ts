@@ -54,8 +54,8 @@ describe('contactOf', () => {
     });
   });
 
-  it('sets companyId to the linked primary company', () => {
-    expect(contactOf(record({ firstname: 'Ada' }), view, { companyId: '6' }).companyId).toBe('6');
+  it('sets organizationId to the linked primary organization', () => {
+    expect(contactOf(record({ firstname: 'Ada' }), view, { organizationId: '6' }).organizationId).toBe('6');
   });
 
   it('falls back to the email, then the id, when there is no name', () => {

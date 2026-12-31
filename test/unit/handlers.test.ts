@@ -1,6 +1,6 @@
 import {
-  CompanyCreate,
-  CompanyUpdate,
+  OrganizationCreate,
+  OrganizationUpdate,
   ContactCreate,
   ContactUpdate,
   FieldDefinition,
@@ -19,7 +19,7 @@ import {
   TenantSummary,
 } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { contacts, leadContacts } from '../../src/contact.js';
 import { fields } from '../../src/fields.js';
 import { notes } from '../../src/note.js';
@@ -27,7 +27,7 @@ import { authContext, fakeHttp } from './http.js';
 
 const definitions = [
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key: 'name',
     label: 'Name',
     type: 'text',
@@ -37,7 +37,7 @@ const definitions = [
     unifiedField: 'name',
   }),
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key: 'tier_note',
     label: 'Tier note',
     type: 'text',
@@ -66,7 +66,7 @@ const record = { id: '12', properties: { name: 'Example Ltd' }, createdAt: '2026
 const id = RemoteId.parse('12');
 
 function handlers() {
-  const { list, get, create, update, search } = companies;
+  const { list, get, create, update, search } = organizations;
   if (search === undefined) throw new Error('missing');
   return { list, get, create, update, search };
 }
@@ -77,7 +77,7 @@ const named = (name: string, domain?: string) => ({
 });
 const filtering = (...filters: readonly object[]) => ({ value: { filterGroups: [{ filters }] } });
 
-describe('company handlers', () => {
+describe('organization handlers', () => {
   it('returns a failure to load the field definitions and sends nothing', async () => {
     const { http, sent } = fakeHttp([]);
     const got = await handlers().list(
@@ -95,7 +95,7 @@ describe('company handlers', () => {
 
   it('refuses a write HubSpot cannot store and sends nothing', async () => {
     const { http, sent } = fakeHttp([]);
-    const changes = CompanyCreate.parse({ name: 'Example Ltd', annualRevenue: { amount: '10', currency: 'EUR' } });
+    const changes = OrganizationCreate.parse({ name: 'Example Ltd', annualRevenue: { amount: '10', currency: 'EUR' } });
     const got = await handlers().create(context(http), changes);
     expect([got.ok, sent]).toEqual([false, []]);
   });
@@ -119,14 +119,14 @@ describe('company handlers', () => {
   it('updates without clearing anything when no field is cleared', async () => {
     const { http, sent } = fakeHttp([record]);
     await handlers().update(context(http), id, {
-      changes: CompanyUpdate.parse({ website: 'https://example.com' }),
+      changes: OrganizationUpdate.parse({ website: 'https://example.com' }),
       options: {},
     });
     expect(sent[0]?.body).toEqual({ kind: 'json', value: { properties: { website: 'https://example.com' } } });
   });
 });
 
-describe('company search', () => {
+describe('organization search', () => {
   it('asks HubSpot for the name and keeps only exact matches after trimming', async () => {
     const results = [named('Example Ltd'), named('example ltd'), named(' Example Ltd '), { id: '13', properties: {} }];
     const { http, sent } = fakeHttp([{ results }]);
@@ -291,7 +291,7 @@ describe('contact emails', () => {
   });
 });
 
-describe('contact companies', () => {
+describe('contact organizations', () => {
   const person = { id: '31', properties: { firstname: 'Ada' } };
   const primaryOf = (from: string, to: string) => ({
     from: { id: from },
@@ -307,35 +307,35 @@ describe('contact companies', () => {
     return context({ ...http, json });
   };
 
-  it('sets companyId on a contact read by id to its primary company', async () => {
+  it('sets organizationId on a contact read by id to its primary organization', async () => {
     const { http, sent } = fakeHttp([person, batch(primaryOf('31', '6'))]);
     const got = await contactHandlers().get(context(http), RemoteId.parse('31'), { fields: [] });
     expect(sent[1]?.body).toEqual({ kind: 'json', value: { inputs: [{ id: '31' }] } });
-    expect(got.ok && got.value.companyId).toBe('6');
+    expect(got.ok && got.value.organizationId).toBe('6');
   });
 
-  it('reads the companies of a whole page in one request, and leaves companyId out without a primary', async () => {
+  it('reads the organizations of a page in one request, and leaves organizationId out without a primary', async () => {
     const results = [person, { ...person, id: '32' }];
     const { http, sent } = fakeHttp([{ results }, batch(primaryOf('32', '7'))]);
     const got = await contactHandlers().list(context(http), ListQuery.parse({}));
     expect(sent.length).toBe(2);
-    expect(got.ok && got.value.items.map((contact) => contact.companyId)).toEqual([undefined, '7']);
+    expect(got.ok && got.value.items.map((contact) => contact.organizationId)).toEqual([undefined, '7']);
   });
 
-  it('asks for no companies when the page is empty', async () => {
+  it('asks for no organizations when the page is empty', async () => {
     const { http, sent } = fakeHttp([{ results: [] }]);
     await contactHandlers().list(context(http), ListQuery.parse({}));
     expect(sent.length).toBe(1);
   });
 
-  it('returns a failure to read the companies', async () => {
+  it('returns a failure to read the organizations', async () => {
     const got = await contactHandlers().get(refusing('contact.associations', [person]), RemoteId.parse('31'), {
       fields: [],
     });
     expect(got).toEqual(refused);
   });
 
-  it('returns a failure to read the companies of a page', async () => {
+  it('returns a failure to read the organizations of a page', async () => {
     const got = await contactHandlers().list(
       refusing('contact.associations', [{ results: [person] }]),
       ListQuery.parse({}),
@@ -354,7 +354,7 @@ describe('contact companies', () => {
     expect([made, changed]).toEqual([refused, refused]);
   });
 
-  it('reads no companies for the contact a create returns', async () => {
+  it('reads no organizations for the contact a create returns', async () => {
     const { http, sent } = fakeHttp([person]);
     const got = await contactHandlers().create(context(http), ContactCreate.parse({ firstName: 'Ada' }));
     expect([got.ok, sent.length]).toEqual([true, 1]);
@@ -395,7 +395,7 @@ describe('notes', () => {
 
 describe('a record owned by a queue', () => {
   const queues = FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key: 'owner_queue',
     label: 'Owner queue',
     type: 'enum',
@@ -415,7 +415,7 @@ describe('a record owned by a queue', () => {
   });
 });
 
-describe('company list by time of change', () => {
+describe('organization list by time of change', () => {
   const since = '2026-02-01T00:00:00.000Z';
   const sinceMs = String(Date.parse(since));
   const changed = (at: string) => ({ id: '12', properties: { name: 'A' }, updatedAt: at });
@@ -423,7 +423,7 @@ describe('company list by time of change', () => {
   it('searches from that instant, oldest change first, under the search rate limit', async () => {
     const { http, sent } = fakeHttp([{ results: [] }]);
     const got = await handlers().list(context(http), ListQuery.parse({ modifiedSince: since, pageSize: 1000 }));
-    expect(sent[0]?.operation).toBe('company.search');
+    expect(sent[0]?.operation).toBe('organization.search');
     expect(sent[0]?.body).toEqual({
       kind: 'json',
       value: {
@@ -490,7 +490,7 @@ describe('fields', () => {
       ownerPage([queue('9')], '100'),
       ownerPage([queue('11')]),
     ]);
-    const got = await fields.list(context(http), 'company');
+    const got = await fields.list(context(http), 'organization');
     expect(sent.map(({ query }) => query)).toEqual([undefined, { limit: '100' }, { limit: '100', after: '100' }]);
     const options = got.ok ? got.value.items.find(({ key }) => key === 'owner_queue')?.options : [];
     expect(options?.map(({ key }) => key)).toEqual(['9', '11']);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readValue, writeValue } from '../../src/map/values.js';
 
 const owner = FieldDefinition.parse({
-  objectType: 'company',
+  objectType: 'organization',
   key: 'account_manager',
   label: 'Account manager',
   type: 'reference',
