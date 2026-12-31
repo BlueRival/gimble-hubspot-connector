@@ -72,7 +72,7 @@ export const dealUnified: UnifiedProperties = {
 
 /** What a deal links to, and what each stage of the account means. */
 export interface DealLinks {
-  readonly companyId?: string;
+  readonly organizationId?: string;
   readonly contactIds: readonly string[];
   readonly outcomes: ReadonlyMap<string, StageOutcome>;
 }

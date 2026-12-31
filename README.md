@@ -74,7 +74,7 @@ From HubSpot: [Create a new app using the CLI](https://developers.hubspot.com/do
 The connector asks for these by default:
 
 - `oauth`: the account's details.
-- `crm.objects.companies.read` and `crm.objects.companies.write`: companies, notes, tasks, calls and meetings.
+- `crm.objects.companies.read` and `crm.objects.companies.write`: organizations, notes, tasks, calls and meetings.
 - `crm.objects.contacts.read` and `crm.objects.contacts.write`: contacts.
 - `crm.objects.deals.read` and `crm.objects.deals.write`: deals and pipelines.
 - `crm.objects.owners.read`: users. HubSpot has no way to write owners. To change who owns a record, write its `ownerId`.
@@ -169,7 +169,7 @@ The connector paces its requests for each HubSpot account:
 For an account on a higher plan, pass all the limits yourself:
 
 ```js
-const objects = ['company', 'contact', 'lead', 'deal', 'note', 'task', 'call', 'meeting', 'email'];
+const objects = ['organization', 'contact', 'lead', 'deal', 'note', 'task', 'call', 'meeting', 'email'];
 const searches = objects.map((object) => `${object}.search`);
 
 new HubSpot({
@@ -185,13 +185,14 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 
 ## Objects
 
-- Companies and contacts: list, list by time of change, list deleted, get, create, update, delete and search.
+- The `type` of every organization is `company`.
+- Organizations and contacts: list, list by time of change, list deleted, get, create, update, delete and search.
 - Users: list, get and search by email address, read only. They are HubSpot's owners. Deactivated owners are archived
   users. Queues are left out, so a page can hold fewer users than asked for.
-- A company, contact, note, task, call, meeting or email owned by a queue has no `ownerId`. Its queue is in the
+- An organization, contact, note, task, call, meeting or email owned by a queue has no `ownerId`. Its queue is in the
   read-only custom field `owner_queue`, whose options are the account's queues.
 - Notes: list, list by time of change, list deleted, get, create, update and delete. A note links to contacts,
-  companies, deals and leads. Writing `links` in an update makes them exactly the ones given. It is placed on the timeline at the time it is created. Some
+  organizations, deals and leads. Writing `links` in an update makes them exactly the ones given. It is placed on the timeline at the time it is created. Some
   HubSpot plans have no leads: there `capabilities()` has no leads and allows no links to them (`maxLinks.lead` is 0), and links to
   leads are left out of what is read.
 - Tasks: the same operations as notes, with the same links. A task's `due` is a moment (`kind: 'instant'`), and is
@@ -222,16 +223,16 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   `ownerId` is written when the lead is created and not after, because HubSpot drops a later change. `source` is set by
   HubSpot. `converted` is true while the lead's stage is in HubSpot's category Qualified, and `convertedAt` is the time it
   got there. HubSpot updates both some seconds after the stage changes. From then on `convertedContactId`,
-  `convertedCompanyId` and `convertedDealId` are the lead's primary contact, company and deal. `companyName` and
-  `website` are the text fields Company name and Website URL of the contact. A contact without a company name gives the name of the
-  company the lead is linked to, so `companyName` cannot be cleared.
-- Converting a lead: HubSpot has no call for it, so the connector makes the company and the deal, links them to the lead and its contact, and
+  `convertedOrganizationId` and `convertedDealId` are the lead's primary contact, organization and deal. `organizationName` and
+  `website` are the text fields Company name and Website URL of the contact. A contact without an organization name gives the name of the
+  organization the lead is linked to, so `organizationName` cannot be cleared.
+- Converting a lead: HubSpot has no call for it, so the connector makes the organization and the deal, links them to the lead and its contact, and
   then moves the lead to the first qualified stage of its pipeline. If a step fails, the error's `partial` names what was made.
-  A lead converts into its own contact only. A company to create is the one the lead already links to, else a new one with the
-  lead's `companyName` and `website`; a lead without
-  a linked company and without a `companyName` is refused before anything is written. The contact gets the company too when it has none.
-- Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `companyId` is the
-  deal's primary company and `contactIds` are all its contacts; writing
+  A lead converts into its own contact only. An organization to create is the one the lead already links to, else a new one with the
+  lead's `organizationName` and `website`; a lead without
+  a linked organization and without an `organizationName` is refused before anything is written. The contact gets the organization too when it has none.
+- Deals: list, list by time of change, list deleted, get, create, update, delete and search by name. `organizationId` is the
+  deal's primary organization and `contactIds` are all its contacts; writing
   `contactIds` in an update makes them exactly the ones given. HubSpot keeps the
   close date as a moment: `closeDate` is its day in the time zone of the account, and a write sends noon of the day.
   `outcome` comes from the probability of the deal's stage: 100% is won and 0% is lost. `closedAt` is the close date of
@@ -245,7 +246,7 @@ in an address. To avoid that, name the custom fields you need in `fields`.
   `bodyHtml`, read only, is the HTML as HubSpot gives it. Clean it before you show it on a page. Writing `body` replaces
   the HTML, formatting included. The same holds for the value of a custom rich text property.
 - Pipelines: list and get, read only, for deals.
-- Company search: by name or domain. Contact search: by email address, its additional ones
+- Organization search: by name or domain. Contact search: by email address, its additional ones
   included, by phone number or by full name. A phone number is found by all its digits, the country code included when HubSpot has
   one; a number with an extension and a fax number are not found. A contact
   without a first and a last name has its email address as its name. Lead search: by name, and by the email and phone of the lead's contact, under the same rules. Deal search: by name.
@@ -254,8 +255,8 @@ in an address. To avoid that, name the custom fields you need in `fields`.
 - A contact has one primary email address and any number of others. Each is read with the `kind` `other`, whatever it
   was written with. A written list replaces all of them. A contact has up to three phone numbers (work, mobile and fax,
   one each) and one address.
-  A contact's company is its primary company. Changing the company of a contact or a deal moves the primary mark: the
-  company it had stays linked in HubSpot, without the mark. An update that changes links takes several calls. When one
+  A contact's organization is its primary organization. Changing the organization of a contact or a deal moves the primary mark: the
+  organization it had stays linked in HubSpot, without the mark. An update that changes links takes several calls. When one
   fails, part of the change can be done; sending the same update again finishes it. A contact's `birthday`
   is read when HubSpot's date of birth, which is free text, holds a date such as `1990-05-17`.
 

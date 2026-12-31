@@ -88,14 +88,14 @@ const personFields: readonly string[] = [
   'emails',
   'phones',
   'addresses',
-  'companyName',
+  'organizationName',
   'website',
 ];
 
-/** The company name and the website, which are no unified fields of a contact, as custom fields of it. */
+/** The organization name and the website, which are no unified fields of a contact, as custom fields of it. */
 function textChanges(changes: LeadUpdate, clear: readonly string[]): ContactUpdate {
   const sent = Object.entries(leadText).flatMap(([field, property]) => {
-    const value = clear.includes(field) ? '' : changes[field === 'website' ? field : 'companyName'];
+    const value = clear.includes(field) ? '' : changes[field === 'website' ? field : 'organizationName'];
     return value === undefined ? [] : [[property, { type: 'text', value }] as const];
   });
   return sent.length === 0 ? {} : { customFields: CustomFieldWrite.parse(Object.fromEntries(sent)) };
@@ -117,9 +117,9 @@ function personChanges(changes: LeadUpdate, clear: readonly string[]): ContactUp
 
 const personFrom = (
   { firstName, lastName, title, emails, phones, addresses }: Contact,
-  { companyName, website }: LeadCreate,
+  { organizationName, website }: LeadCreate,
 ): LeadPerson => ({
-  ...entry('companyName', companyName),
+  ...entry('organizationName', organizationName),
   ...entry('website', website),
   ...entry('firstName', firstName),
   ...entry('lastName', lastName),
@@ -209,9 +209,9 @@ export const leadFeatures: FeatureOf<'lead'> = {
     title: readWrite,
     // HubSpot drops an owner set later within seconds, unless the lead's contact has it (seen on 2026-12-24).
     ownerId: createOnly,
-    // A contact without one shows the name of the lead's company, so an emptied name could come back. That name is a
-    // read-only property of the lead, while a write goes to the contact, where the website is.
-    companyName: { ...readWrite, clearable: false, writtenThrough: 'website' },
+    // A contact without one shows the name of the lead's organization, so an emptied name could come back. That name is
+    // a read-only property of the lead, while a write goes to the contact, where the website is.
+    organizationName: { ...readWrite, clearable: false, writtenThrough: 'website' },
     website: readWrite,
     source: readOnly,
     leadStatus: readWrite,
@@ -221,7 +221,7 @@ export const leadFeatures: FeatureOf<'lead'> = {
     converted: readOnly,
     convertedAt: readOnly,
     convertedContactId: readOnly,
-    convertedCompanyId: readOnly,
+    convertedOrganizationId: readOnly,
     convertedDealId: readOnly,
     status: readOnly,
   },

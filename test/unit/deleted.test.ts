@@ -1,6 +1,6 @@
 import { Instant, type RemoteId } from '@gimble/core';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
 import { tasks } from '../../src/task.js';
@@ -20,7 +20,7 @@ const merger = (id: string, ids: string | null) => ({
   updatedAt: '2026-03-02T10:00:00Z',
 });
 
-type Listed = Partial<Pick<typeof companies, 'listDeleted'>>;
+type Listed = Partial<Pick<typeof organizations, 'listDeleted'>>;
 
 /** Reads every page, from a CRM that answers with `bodies`. */
 async function everyPage({ listDeleted }: Listed, bodies: readonly object[]) {
@@ -73,7 +73,7 @@ describe('listDeleted', () => {
   });
 
   it.each([
-    ['companies', companies, 'hs_lastmodifieddate'],
+    ['companies', organizations, 'hs_lastmodifieddate'],
     ['contacts', contacts, 'lastmodifieddate'],
     ['deals', deals, 'hs_lastmodifieddate'],
   ])('gives the ids of %s that were merged, after the archived ones', async (_, handler, modified) => {
@@ -99,7 +99,7 @@ describe('listDeleted', () => {
       { results: [merger('9', '9;8')], ...next('200') },
       { results: [merger('6', null), merger('5', '4')] },
     ];
-    const { sent, items } = await everyPage(companies, [{ results: [] }, ...pages]);
+    const { sent, items } = await everyPage(organizations, [{ results: [] }, ...pages]);
     expect(sent[2]?.body).toMatchObject({ value: { after: '200' } });
     expect(items).toEqual([
       { id: '8', mergedInto: '9' },
@@ -108,12 +108,12 @@ describe('listDeleted', () => {
   });
 
   it('gives a failure to search for merged records', async () => {
-    expect((await everyPage(companies, [{ results: [] }, { unexpected: true }])).code).toBe('response_invalid');
+    expect((await everyPage(organizations, [{ results: [] }, { unexpected: true }])).code).toBe('response_invalid');
   });
 
   it('refuses a cursor it did not make and sends nothing', async () => {
     const { http, sent } = fakeHttp([]);
-    const got = await companies.listDeleted(callContext(http), { since: Instant.parse(since), cursor: 'junk' });
+    const got = await organizations.listDeleted(callContext(http), { since: Instant.parse(since), cursor: 'junk' });
     expect([got.ok, sent]).toEqual([false, []]);
   });
 });

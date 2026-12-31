@@ -77,8 +77,8 @@ function phonesOf(properties: Properties): readonly PhoneNumber[] {
 /** The fields of the person a contact is: names, job title and contact points. */
 export type Person = Pick<Contact, 'firstName' | 'lastName' | 'title' | 'emails' | 'phones' | 'addresses'>;
 
-/** The free text contact properties a lead reads its company name and website from. */
-export const leadText = { companyName: 'company', website: 'website' } as const;
+/** The free text contact properties a lead reads its organization name and website from. */
+export const leadText = { organizationName: 'company', website: 'website' } as const;
 
 /** What a lead reads from its primary contact. */
 export type LeadPerson = Person & { readonly [field in keyof typeof leadText]?: string };
@@ -114,7 +114,7 @@ export function nameOf({ firstName, lastName, emails }: Person, fallback: string
   return name === '' ? (emails[0]?.address ?? fallback) : name;
 }
 
-/** The unified contact of a HubSpot contact record, with the primary company it links to. */
+/** The unified contact of a HubSpot contact record, with the primary organization it links to. */
 export function contactOf(record: VendorRecord, view: View, linked: Linked = {}): Contact {
   const { properties } = record;
   const person = personOf(properties);

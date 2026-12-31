@@ -9,7 +9,7 @@ import { AssociationBatch, type AssociationType, type Associated } from './vendo
 
 /** What one contact links to. */
 export interface Linked {
-  readonly companyId?: string;
+  readonly organizationId?: string;
 }
 
 /** What each record links to, by record id. A record that links to nothing has no entry. */
@@ -100,7 +100,7 @@ async function primaries(ctx: CallContext, primary: Relation, ids: readonly stri
 }
 
 /** The guide's default type id for "Contact to primary company". */
-export const contactToCompany: Relation = {
+export const contactToOrganization: Relation = {
   from: 'contacts',
   to: 'companies',
   operation: 'contact.associations',
@@ -108,11 +108,11 @@ export const contactToCompany: Relation = {
   automatic: true,
 };
 
-/** The primary company of each contact. */
-export async function primaryCompanies(ctx: CallContext, ids: readonly string[]): Promise<Outcome<Links>> {
-  const got = await primaries(ctx, contactToCompany, ids);
+/** The primary organization of each contact. */
+export async function primaryOrganizations(ctx: CallContext, ids: readonly string[]): Promise<Outcome<Links>> {
+  const got = await primaries(ctx, contactToOrganization, ids);
   if (!got.ok) return got;
-  return { ok: true, value: new Map([...got.value].map(([id, companyId]) => [id, { companyId }])) };
+  return { ok: true, value: new Map([...got.value].map(([id, organizationId]) => [id, { organizationId }])) };
 }
 
 /** The guide's default type id for "Lead to primary contact". */
@@ -134,7 +134,7 @@ export const leadToDeal: Relation = {
 export const primaryLeadDeals = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToDeal, ids);
 
 /** The guide's default type id for "Lead to primary company". */
-export const leadToCompany: Relation = {
+export const leadToOrganization: Relation = {
   from: 'leads',
   to: 'companies',
   operation: 'lead.associations',
@@ -142,11 +142,12 @@ export const leadToCompany: Relation = {
   moves: true,
 };
 
-/** The id of the primary company of each lead. */
-export const primaryLeadCompanies = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, leadToCompany, ids);
+/** The id of the primary organization of each lead. */
+export const primaryLeadOrganizations = (ctx: CallContext, ids: readonly string[]) =>
+  primaries(ctx, leadToOrganization, ids);
 
 /** The guide's default type id for "Deal to primary company". */
-export const dealToCompany: Relation = {
+export const dealToOrganization: Relation = {
   from: 'deals',
   to: 'companies',
   operation: 'deal.associations',
@@ -156,14 +157,15 @@ export const dealToCompany: Relation = {
 /** The guide's default type id for "Deal to contact". */
 export const dealToContact: Relation = { from: 'deals', to: 'contacts', operation: 'deal.associations', typeId: 3 };
 
-/** The id of the primary company of each deal. */
-export const primaryDealCompanies = (ctx: CallContext, ids: readonly string[]) => primaries(ctx, dealToCompany, ids);
+/** The id of the primary organization of each deal. */
+export const primaryDealOrganizations = (ctx: CallContext, ids: readonly string[]) =>
+  primaries(ctx, dealToOrganization, ids);
 
 /** The guide's default type id for "Child to parent company". */
-export const companyToParent: Relation = {
+export const organizationToParent: Relation = {
   from: 'companies',
   to: 'companies',
-  operation: 'company.associations',
+  operation: 'organization.associations',
   typeId: 14,
 };
 

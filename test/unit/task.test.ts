@@ -131,7 +131,7 @@ describe('taskCreated', () => {
   it('links the task with the default type of each object and sets nothing else', () => {
     const links = [
       { objectType: 'contact', id: '31' },
-      { objectType: 'company', id: '6' },
+      { objectType: 'organization', id: '6' },
       { objectType: 'deal', id: '9' },
     ];
     expect(taskCreated(write({ links }))).toEqual({

@@ -70,7 +70,7 @@ const start = [lead, leadPipelines, contact];
 
 async function converted(input: object, answers: readonly object[]) {
   const { http, sent } = fakeHttp([...answers]);
-  const given = LeadConvert.parse({ contact: { mode: 'create' }, company: { mode: 'none' }, ...input });
+  const given = LeadConvert.parse({ contact: { mode: 'create' }, organization: { mode: 'none' }, ...input });
   const got = await convertLead(callContext(http, cache), id, given);
   const calls = sent.map(({ method, url }) => `${method} ${url.replace(base, '').replace('/2026-09', '')}`);
   return { got, sent, calls, writes: calls.filter((call) => !call.startsWith('GET') && !call.endsWith('/read')) };
@@ -86,9 +86,9 @@ const typed = (from: string, to: string, associationTypeId: number) => ({
 });
 
 describe('convertLead', () => {
-  it('makes the company and the deal, links everything, and moves the lead last', async () => {
+  it('makes the organization and the deal, links everything, and moves the lead last', async () => {
     const { got, sent, writes } = await converted(
-      { company: { mode: 'create' }, deal: { name: 'Example deal' }, ownerId: '77' },
+      { organization: { mode: 'create' }, deal: { name: 'Example deal' }, ownerId: '77' },
       [
         ...start,
         none,
@@ -106,7 +106,7 @@ describe('convertLead', () => {
         lead,
       ],
     );
-    expect(got).toEqual({ ok: true, value: { contactId: '31', companyId: '51', dealId: '61' } });
+    expect(got).toEqual({ ok: true, value: { contactId: '31', organizationId: '51', dealId: '61' } });
     expect(writes).toEqual([
       'POST objects/companies',
       'POST associations/leads/companies/batch/create',
@@ -129,34 +129,34 @@ describe('convertLead', () => {
     expect(bodies[5]).toEqual({ kind: 'json', value: { properties: { hs_pipeline_stage: 'won' } } });
   });
 
-  it('only moves the lead when neither a company nor a deal is asked for', async () => {
+  it('only moves the lead when neither an organization nor a deal is asked for', async () => {
     const { got, writes } = await converted({ contact: { mode: 'existing', id: '31' } }, [...start, lead]);
     expect(got).toEqual({ ok: true, value: { contactId: '31' } });
     expect(writes).toEqual(['PATCH objects/leads/41']);
   });
 
-  it('takes the company the lead links to when one is to be made', async () => {
+  it('takes the organization the lead links to when one is to be made', async () => {
     const own = linked('41', '52', 580);
-    const { got, writes } = await converted({ company: { mode: 'create' } }, [
+    const { got, writes } = await converted({ organization: { mode: 'create' } }, [
       ...start,
       own,
       own,
       linked('31', '59', 1),
       lead,
     ]);
-    expect(got).toEqual({ ok: true, value: { contactId: '31', companyId: '52' } });
+    expect(got).toEqual({ ok: true, value: { contactId: '31', organizationId: '52' } });
     expect(writes).toEqual(['PATCH objects/leads/41']);
   });
 
-  it('gives the lead an existing company, keeps the link to the one before, and not the contact', async () => {
-    const { got, writes } = await converted({ company: { mode: 'existing', id: '51' } }, [
+  it('gives the lead an existing organization, keeps the link to the one before, and not the contact', async () => {
+    const { got, writes } = await converted({ organization: { mode: 'existing', id: '51' } }, [
       ...start,
       linked('41', '52', 580),
       done,
       linked('31', '59', 1),
       lead,
     ]);
-    expect(got).toEqual({ ok: true, value: { contactId: '31', companyId: '51' } });
+    expect(got).toEqual({ ok: true, value: { contactId: '31', organizationId: '51' } });
     expect(writes).toEqual(['POST associations/leads/companies/batch/create', 'PATCH objects/leads/41']);
   });
 
@@ -179,8 +179,8 @@ describe('convertLead', () => {
       code: 'unsupported',
     },
     {
-      why: 'has no company name',
-      input: { company: { mode: 'create' } },
+      why: 'has no organization name',
+      input: { organization: { mode: 'create' } },
       answers: [...start, none, person({})],
       code: 'validation_failed',
     },
@@ -197,8 +197,8 @@ describe('convertLead', () => {
       code: 'response_invalid',
     },
     {
-      why: 'has a contact that is gone when a company is to be made from it',
-      input: { company: { mode: 'create' } },
+      why: 'has a contact that is gone when an organization is to be made from it',
+      input: { organization: { mode: 'create' } },
       answers: [...start, none, none],
       code: 'validation_failed',
     },
@@ -250,11 +250,11 @@ describe('convertLead', () => {
       done,
       refused,
     ];
-    const input = { company: { mode: 'create' }, deal: { name: 'A' } };
+    const input = { organization: { mode: 'create' }, deal: { name: 'A' } };
     const partial = (got: Awaited<ReturnType<typeof converted>>['got']) => (got.ok ? undefined : got.error.partial);
-    const company = { objectType: 'company', id: '51' };
-    expect(partial((await converted(input, answers)).got)).toEqual([company, { objectType: 'deal', id: '61' }]);
-    expect(partial((await converted(input, [...answers.slice(0, 10), refused])).got)).toEqual([company]);
+    const organization = { objectType: 'organization', id: '51' };
+    expect(partial((await converted(input, answers)).got)).toEqual([organization, { objectType: 'deal', id: '61' }]);
+    expect(partial((await converted(input, [...answers.slice(0, 10), refused])).got)).toEqual([organization]);
     expect(partial((await converted(input, [...answers.slice(0, 5), refused])).got)).toBeUndefined();
   });
 
@@ -275,7 +275,7 @@ describe('convertLead', () => {
       done,
       lead,
     ];
-    const { got, sent } = await converted({ company: { mode: 'create' }, deal: { name: 'A' } }, [
+    const { got, sent } = await converted({ organization: { mode: 'create' }, deal: { name: 'A' } }, [
       ...every.slice(0, at),
       refused,
     ]);

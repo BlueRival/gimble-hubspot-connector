@@ -46,7 +46,7 @@ export const meetings: ObjectHandler<Meeting, MeetingCreate, MeetingUpdate> = ha
 const required = { readable: true, writable: 'always', requiredOnCreate: true, clearable: false } as const;
 
 /**
- * What meetings support. A meeting links only to contacts, companies, deals and leads.
+ * What meetings support. A meeting links only to contacts, organizations, deals and leads.
  * Its title, owner and start are required, because HubSpot requires them. HubSpot keeps no all-day
  * flag, so a write may give it only as false.
  */

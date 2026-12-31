@@ -37,7 +37,7 @@ export const noteUnified: UnifiedProperties = {
 /** The objects a note links to: their object type ids, and the default type id of a note's association to them. */
 const targets = [
   { objectType: 'contact', object: '0-1', typeId: 202 },
-  { objectType: 'company', object: '0-2', typeId: 190 },
+  { objectType: 'organization', object: '0-2', typeId: 190 },
   { objectType: 'deal', object: '0-3', typeId: 214 },
   { objectType: 'lead', object: '0-136', typeId: 855, optional: true },
 ] as const;
@@ -47,7 +47,7 @@ export const noteLinks: LinkSource = {
   object: '0-46',
   operation: 'note.associations',
   targets,
-  refusal: 'A note in this CRM links only to contacts, companies, deals and leads.',
+  refusal: 'A note in this CRM links only to contacts, organizations, deals and leads.',
 };
 
 /** The unified note of a HubSpot note, with the records it links to. */

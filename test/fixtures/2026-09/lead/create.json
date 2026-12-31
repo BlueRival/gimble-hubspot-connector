@@ -34,7 +34,7 @@
       }
     },
     "ownerId": "77",
-    "companyName": "Example Ltd",
+    "organizationName": "Example Ltd",
     "website": "https://example.com"
   },
   "responses": [

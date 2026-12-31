@@ -26,7 +26,7 @@ export const tasks: ObjectHandler<Task, TaskCreate, TaskUpdate> = objectHandler<
 });
 
 /**
- * What tasks support. A task links only to contacts, companies, deals and leads. HubSpot
+ * What tasks support. A task links only to contacts, organizations, deals and leads. HubSpot
  * requires its subject and its due time, which is a moment, never a date. Done is read from the status, so it is never
  * empty.
  */

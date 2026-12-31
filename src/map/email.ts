@@ -52,7 +52,7 @@ export const emailUnified: UnifiedProperties = {
 /** The objects an email links to: their object type ids, and the default type id of the association to them. */
 const targets = [
   { objectType: 'contact', object: '0-1', typeId: 198 },
-  { objectType: 'company', object: '0-2', typeId: 186 },
+  { objectType: 'organization', object: '0-2', typeId: 186 },
   { objectType: 'deal', object: '0-3', typeId: 210 },
   // Not in HubSpot's list of types. The account names it, and links are made, read and removed (seen on 2026-12-28).
   { objectType: 'lead', object: '0-136', typeId: 599, optional: true },
@@ -63,7 +63,7 @@ export const emailLinks: LinkSource = {
   object: '0-49',
   operation: 'email.associations',
   targets,
-  refusal: 'An email in this CRM links only to contacts, companies, deals and leads.',
+  refusal: 'An email in this CRM links only to contacts, organizations, deals and leads.',
 };
 
 function directionOf(value: string | undefined) {

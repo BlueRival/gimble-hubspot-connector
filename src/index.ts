@@ -4,7 +4,7 @@ import { authFor } from './auth.js';
 import { callFeatures, calls } from './call.js';
 import { emailFeatures, emails } from './email.js';
 import { meetingFeatures, meetings } from './meeting.js';
-import { companies, companyFeatures } from './company.js';
+import { organizations, organizationFeatures } from './organization.js';
 import { contactFeatures, contacts } from './contact.js';
 import { dealFeatures, deals } from './deal.js';
 import { fields } from './fields.js';
@@ -22,7 +22,7 @@ export type { HubSpotOptions } from './options.js';
 const version: ConnectorVersion = {
   features: {
     user: userFeatures,
-    company: companyFeatures,
+    organization: organizationFeatures,
     contact: contactFeatures,
     lead: leadFeatures,
     deal: dealFeatures,
@@ -35,7 +35,7 @@ const version: ConnectorVersion = {
   },
   objects: {
     user: users,
-    company: companies,
+    organization: organizations,
     contact: contacts,
     lead: leads,
     deal: deals,

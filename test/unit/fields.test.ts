@@ -49,8 +49,8 @@ describe('fieldType', () => {
 
 describe('definitionOf', () => {
   it('marks a rich text property as HTML, and no other', () => {
-    expect(definitionOf('company', { ...base, fieldType: 'html' }, {}).html).toBe(true);
-    expect(definitionOf('company', { ...base, fieldType: 'textarea' }, {})).not.toHaveProperty('html');
+    expect(definitionOf('organization', { ...base, fieldType: 'html' }, {}).html).toBe(true);
+    expect(definitionOf('organization', { ...base, fieldType: 'textarea' }, {})).not.toHaveProperty('html');
   });
 
   it('maps a custom option list with hidden options', () => {
@@ -66,8 +66,8 @@ describe('definitionOf', () => {
         { value: 'b', label: 'B', hidden: true, displayOrder: -1 },
       ],
     };
-    expect(definitionOf('company', property, {})).toEqual({
-      objectType: 'company',
+    expect(definitionOf('organization', property, {})).toEqual({
+      objectType: 'organization',
       key: 'tier',
       label: 'Tier',
       type: 'enum',
@@ -90,12 +90,12 @@ describe('definitionOf', () => {
       hubspotDefined: true,
       modificationMetadata: { readOnlyValue: true },
     };
-    expect(definitionOf('company', property, { createdate: 'createdAt' })).toMatchObject({
+    expect(definitionOf('organization', property, { createdate: 'createdAt' })).toMatchObject({
       custom: false,
       readOnly: true,
       unifiedField: 'createdAt',
     });
-    expect(definitionOf('company', { ...base, calculated: true }, {}).readOnly).toBe(true);
+    expect(definitionOf('organization', { ...base, calculated: true }, {}).readOnly).toBe(true);
   });
 });
 

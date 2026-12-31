@@ -37,8 +37,8 @@ const stageCategory = 'hs_pipeline_stage_category_v2';
 const stageCategoryAt = 'hs_pipeline_stage_category_last_updated_at';
 
 /** The primary company of the lead, which HubSpot fills in some seconds after it is linked (seen on 2026-12-28). */
-const companyId = 'hs_primary_company_id';
-const companyName = 'hs_associated_company_name';
+const organizationId = 'hs_primary_company_id';
+const organizationName = 'hs_associated_company_name';
 
 /** The lead properties that back unified fields, by property name. */
 export const leadUnified: UnifiedProperties = {
@@ -46,8 +46,8 @@ export const leadUnified: UnifiedProperties = {
   ...Object.fromEntries(Object.entries(textProperties).map(([field, name]) => [name, field])),
   [stageCategory]: 'converted',
   [stageCategoryAt]: 'convertedAt',
-  [companyId]: 'convertedCompanyId',
-  [companyName]: 'companyName',
+  [organizationId]: 'convertedOrganizationId',
+  [organizationName]: 'organizationName',
   createdate: 'createdAt',
   hs_lastmodifieddate: 'updatedAt',
   hs_object_id: 'id',
@@ -84,7 +84,7 @@ function conversionOf(properties: Properties, { contactId, dealId }: LeadLinks) 
     converted: true,
     ...entry('convertedAt', instant(text(properties, stageCategoryAt))),
     ...entry('convertedContactId', contactId),
-    ...entry('convertedCompanyId', text(properties, companyId)),
+    ...entry('convertedOrganizationId', text(properties, organizationId)),
     ...entry('convertedDealId', dealId),
   };
 }
@@ -96,7 +96,7 @@ export function leadOf(record: VendorRecord, view: View, linked: LeadLinks = {})
   return Lead.parse({
     ...metaOf(record, view),
     ...texts(properties, textProperties),
-    ...entry('companyName', text(properties, companyName)),
+    ...entry('organizationName', text(properties, organizationName)),
     ...person,
     name: text(properties, leadName) ?? nameOf(person, record.id),
     ...conversionOf(properties, linked),

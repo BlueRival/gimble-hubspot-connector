@@ -88,7 +88,7 @@ const issues = (got: ReturnType<typeof dealProperties>) => (got.ok ? got : got.e
 
 describe('dealOf', () => {
   it('maps the fields, the links and the outcome of the stage to the unified deal', () => {
-    const deal = dealOf(record(), view, { companyId: '6', contactIds: ['31', '32'], outcomes });
+    const deal = dealOf(record(), view, { organizationId: '6', contactIds: ['31', '32'], outcomes });
     expect(deal).toEqual({
       id: '41',
       createdAt: '2026-01-02T03:04:05.000Z',
@@ -100,7 +100,7 @@ describe('dealOf', () => {
       stageId: 'sent',
       outcome: 'open',
       ownerId: '77',
-      companyId: '6',
+      organizationId: '6',
       contactIds: ['31', '32'],
       customFields: { region: { type: 'text', value: 'West' } },
       status: 'active',
@@ -199,16 +199,16 @@ describe('dealProperties', () => {
 describe('deal handlers', () => {
   const context = (http: ReturnType<typeof fakeHttp>['http']) => callContext(http, cache);
 
-  it('reads the primary company, every contact and the outcome of a deal', async () => {
-    const company = associated({ id: '5', typeId: 341 }, { id: '6', typeId: 5 });
+  it('reads the primary organization, every contact and the outcome of a deal', async () => {
+    const organization = associated({ id: '5', typeId: 341 }, { id: '6', typeId: 5 });
     const { http, sent } = fakeHttp([
       record({ dealstage: 'lost' }),
-      company,
+      organization,
       associated({ id: '31', typeId: 3 }, { id: '32', typeId: 3 }),
       pipelines,
     ]);
     const got = await deals.get(context(http), id, {});
-    expect(got).toMatchObject({ ok: true, value: { companyId: '6', contactIds: ['31', '32'], outcome: 'lost' } });
+    expect(got).toMatchObject({ ok: true, value: { organizationId: '6', contactIds: ['31', '32'], outcome: 'lost' } });
     expect(sent.map(({ url }) => url.replace('https://api.hubapi.com/crm/', ''))).toEqual([
       'objects/2026-09/deals/41',
       'associations/2026-09/deals/companies/batch/read',
@@ -217,11 +217,11 @@ describe('deal handlers', () => {
     ]);
   });
 
-  it('creates a deal in the first open stage of the default pipeline, linked to its company and contacts', async () => {
+  it('creates a deal in the first open stage of the default pipeline, linked to what it names', async () => {
     const { http, sent } = fakeHttp([pipelines, record()]);
-    const changes = DealCreate.parse({ name: 'Renewal', companyId: '6', contactIds: ['31', '32'] });
+    const changes = DealCreate.parse({ name: 'Renewal', organizationId: '6', contactIds: ['31', '32'] });
     const got = await deals.create(context(http), changes);
-    expect(got).toMatchObject({ ok: true, value: { companyId: '6', contactIds: ['31', '32'], outcome: 'open' } });
+    expect(got).toMatchObject({ ok: true, value: { organizationId: '6', contactIds: ['31', '32'], outcome: 'open' } });
     const link = (to: string, associationTypeId: number) => ({
       to: { id: to },
       types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId }],

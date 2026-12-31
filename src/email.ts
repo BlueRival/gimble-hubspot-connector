@@ -26,7 +26,7 @@ export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUp
 });
 
 /**
- * What emails support. An email links only to contacts, companies, deals and leads. Its time is
+ * What emails support. An email links only to contacts, organizations, deals and leads. Its time is
  * required, because `hs_timestamp` is. The sender and recipients are written together as the email's headers, so
  * they are given when the email is logged.
  */

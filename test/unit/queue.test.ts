@@ -18,9 +18,9 @@ const owners = [
 
 describe('queueDefinition', () => {
   it('lists the queues as options of a read-only field, named by their names or else by their ids', () => {
-    expect(queueDefinition('company', owners)).toEqual(
+    expect(queueDefinition('organization', owners)).toEqual(
       FieldDefinition.parse({
-        objectType: 'company',
+        objectType: 'organization',
         key: queueKey,
         label: 'Owner queue',
         type: 'enum',
@@ -39,7 +39,7 @@ describe('queueDefinition', () => {
 describe('queueOwned', () => {
   const view = (definitions: readonly FieldDefinition[]) => ({ definitions, settings: TenantSettings.parse({}) });
   const record = (ownerId: string) => ({ id: '1', properties: { name: 'A', hubspot_owner_id: ownerId } });
-  const queues = view([queueDefinition('company', owners)]);
+  const queues = view([queueDefinition('organization', owners)]);
 
   it('moves an owner that is a queue from the owner property to the queue field', () => {
     expect(queueOwned(record('9'), queues)).toEqual({ id: '1', properties: { name: 'A', [queueKey]: '9' } });

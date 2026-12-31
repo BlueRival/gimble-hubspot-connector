@@ -14,7 +14,7 @@ import {
 import { objectsUrl } from './api.js';
 import { classify } from './classify.js';
 import { contactOf, contactProperties, emailsOf, moreEmails, nameOf, personOf } from './map/contact.js';
-import { contactToCompany, primaryCompanies } from './links.js';
+import { contactToOrganization, primaryOrganizations } from './links.js';
 import { type Handlers, objectHandler, type Matcher } from './object.js';
 import { readOnly, readWrite } from './features.js';
 import { primaryRelink } from './relink.js';
@@ -110,26 +110,27 @@ const contact = {
   properties: contactProperties,
 } as const;
 
-const companyRelink = primaryRelink('companyId', contactToCompany);
+const organizationRelink = primaryRelink('organizationId', contactToOrganization);
 
 export const contacts = withEmails(
   objectHandler<Contact, ContactCreate, ContactUpdate>({
     ...contact,
-    links: primaryCompanies,
-    created: ({ companyId }) => ({
+    links: primaryOrganizations,
+    created: ({ organizationId }) => ({
       ok: true,
       value: {
         properties: {},
-        associations: companyId === undefined ? [] : [{ id: companyId, typeId: contactToCompany.typeId }],
-        linked: companyId === undefined ? {} : { companyId },
+        associations:
+          organizationId === undefined ? [] : [{ id: organizationId, typeId: contactToOrganization.typeId }],
+        linked: organizationId === undefined ? {} : { organizationId },
       },
     }),
-    relinks: ({ companyId }, clear) => ({ ok: true, value: companyRelink(companyId, clear) }),
+    relinks: ({ organizationId }, clear) => ({ ok: true, value: organizationRelink(organizationId, clear) }),
     matcherOf: contactMatcher,
   }),
 );
 
-/** Contacts written for a lead, read back without the company each one links to, which a lead does not show. */
+/** Contacts written for a lead, read back without the organization each one links to, which a lead does not show. */
 export const leadContacts = withEmails(objectHandler<Contact, ContactCreate, ContactUpdate>(contact));
 
 /** What contacts support. */
@@ -146,7 +147,7 @@ export const contactFeatures: FeatureOf<'contact'> = {
     lastName: readWrite,
     title: readWrite,
     ownerId: readWrite,
-    companyId: readWrite,
+    organizationId: readWrite,
     birthday: readWrite,
     emails: { ...readWrite, clearable: false },
     phones: { ...readWrite, clearable: false },

@@ -21,7 +21,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `crm.objects.owners.read`, `sales-email-read`, and read and write of `crm.objects.leads` as optional scopes. The reference
     lists the companies scopes as enough for contacts, deals and leads, and with a service key they are. The token of an
     app that had only them got 403 for the records and properties of contacts, deals and leads and for the deal
-    pipelines, and 200 for companies, notes, tasks, calls and meetings (settled 2026-12-26). HubSpot refuses the
+    pipelines, and 200 for organizations, notes, tasks, calls and meetings (settled 2026-12-26). HubSpot refuses the
     installation in an account that lacks a required scope and drops an optional one, and only Sales Hub Professional and
     Enterprise have leads. The owners endpoints accept only the owners scope among those an app would hold. Emails, their properties included, need `sales-email-read`: a
     key without it got 403 for both, and 200 for every other object (settled 2026-12-23). A new object adds its scope here only when none of these is
@@ -38,7 +38,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     default, because no maximum is stated. `name` is first and last name, else the email, else the id. Search: email
     only, on the owners `email` filter with the normalized address, then the normalized `email` compared. No changes
     since a time and no custom fields: owners have no properties.
-  - Queue owners: each object with `hubspot_owner_id` (company, contact, note, task, call, meeting, email) gets one more
+  - Queue owners: each object with `hubspot_owner_id` (organization, contact, note, task, call, meeting, email) gets one more
     field definition, key `owner_queue`, type `enum`, read only, not custom, with the account's active queues as options
     (key: the owner id; label: first and last name joined, else the id). The field loader reads them from the owners
     list, all pages, each time it loads the properties, so they are cached and refreshed with the definitions. A record
@@ -46,12 +46,12 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     id. The field is never asked for as a property. An account with its own property named `owner_queue` gets no queue
     field, and its queues show as `ownerId`. A queue made after the definitions were loaded shows as `ownerId` until
     they are loaded again.
-  - company: `companies`. `name` falls back to the domain, then the id, when the record has none.
-    `parentCompanyId` (`hs_parent_company_id`) is written as the association
+  - organization: `type` is always `company`, the one kind this connector gives. `companies`. `name` falls back to the domain, then the id, when the record has none.
+    `parentOrganizationId` (`hs_parent_company_id`) is written as the association
     "Child to parent company" (type id 14); an update gives it back as written, because the property can lag behind. `emails`
-    is not readable: a company has no email property. One phone (`phone`) and one address (the seven address
+    is not readable: an organization has no email property. One phone (`phone`) and one address (the seven address
     properties); a write with more is `validation_failed`, an empty list empties them, and a written address replaces
-    all seven properties. `status` is always `active`; archived companies are not listed. Revenue in a currency other
+    all seven properties. `status` is always `active`; archived organizations are not listed. Revenue in a currency other
     than the account's is `validation_failed`.
   - contact: `contacts`. `name` is the first and last name, else the email, else the id; it is read only. Emails:
     `email` is the primary one and `hs_additional_emails` the others, all of kind `other`. A written list always sets
@@ -60,11 +60,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     refuses to empty `email` while there are others. Phones: `phone`
     is `work` and primary, `mobilephone` is `mobile`, `fax` is `fax`; a written list sets all three and empties the
     kinds it leaves out, and a second number of one kind, or another kind, is `validation_failed`. One address
-    (`address`, `city`, `state`, `zip`, `country`), as for companies. `companyId` is the primary company association
+    (`address`, `city`, `state`, `zip`, `country`), as for organizations. `organizationId` is the primary organization association
     (category `HUBSPOT_DEFINED`, type 1), from one batch association read per page (v4 `batch/read`,
-    `contacts` to `companies`); a contact with no primary company has none. Clearing it
-    takes that type away; when the company is the only one linked, the link itself is removed, because HubSpot marks the
-    only company as primary again within a second (settled 2026-12-24, the same for deals). Create does not read it, so a create that
+    `contacts` to `companies`); a contact with no primary organization has none. Clearing it
+    takes that type away; when the organization is the only one linked, the link itself is removed, because HubSpot marks the
+    only organization as primary again within a second (settled 2026-12-24, the same for deals). Create does not read it, so a create that
     worked is never reported as failed. `birthday` is `date_of_birth`, which is
     free text in HubSpot: it is read only when it holds a date such as `1990-05-17`.
   - lead: `leads`, a separate object that HubSpot creates only with an association to an existing contact. `name` is
@@ -78,26 +78,26 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `not_found`. Search is by name, `hs_lead_name` `EQ`, and by the email and phone of the contact. `ownerId` is
     `hubspot_owner_id`, written on create only: HubSpot takes a later change and drops it within seconds, unless the
     lead's contact has that owner (settled 2026-12-24). A lead made without an owner gets that of its contact some
-    seconds later. `source` is `hs_lead_source`, set by HubSpot. `companyName` and `website` are
-    the contact's own `company` and `website`, which HubSpot keeps apart from the linked company. A contact without a
-    `company` gives the lead's `hs_associated_company_name`, the name of its primary company, so `companyName` cannot be
+    seconds later. `source` is `hs_lead_source`, set by HubSpot. `organizationName` and `website` are
+    the contact's own `company` and `website`, which HubSpot keeps apart from the linked organization. A contact without a
+    `company` gives the lead's `hs_associated_company_name`, the name of its primary organization, so `organizationName` cannot be
     cleared. `converted` is true while `hs_pipeline_stage_category_v2` is
     `QUALIFIED`, and `convertedAt` is `hs_pipeline_stage_category_last_updated_at`; both follow a change of the stage
     within seconds, in both directions (settled 2026-12-26). While `converted` is true,
-    `convertedContactId` is the primary contact, `convertedCompanyId` is `hs_primary_company_id`, which HubSpot fills
+    `convertedContactId` is the primary contact, `convertedOrganizationId` is `hs_primary_company_id`, which HubSpot fills
     some seconds after the link is made, and `convertedDealId` is the primary deal (type 582), read for converted leads
     only (settled 2026-12-28). `convert` has no call of its own, so it is made of
     several (settled 2026-12-28). It reads and checks all it can first: the stage, which is the first one of the lead's pipeline with
     `leadState` `QUALIFIED` in its metadata (`rejected` when there is none, `conflict` when the lead is in one), the place
-    of the deal, the primary contact and the company. Then it makes the company, links it to the lead (type 580) and, when the contact has no
-    primary company, to the contact (type 1), makes the deal with its contact and company, links it to the lead (type
+    of the deal, the primary contact and the organization. Then it makes the organization, links it to the lead (type 580) and, when the contact has no
+    primary organization, to the contact (type 1), makes the deal with its contact and organization, links it to the lead (type
     582), and moves the lead last, so that a lead shows as converted only when the rest is there. A failure names the
-    company and the deal it made in `partial`. The contact is always the lead's own, and another one is `unsupported`:
-    HubSpot deleted each lead that got another primary contact, within seconds (3 of 3). Another primary company did not do that.
-    A company to create is the one the lead links to, else one made from the contact's `company` and `website`;
-    without a `company` it is `validation_failed`. `ownerId` goes to the company and the deal that are made. An app needs the leads scopes (see Default scopes).
+    organization and the deal it made in `partial`. The contact is always the lead's own, and another one is `unsupported`:
+    HubSpot deleted each lead that got another primary contact, within seconds (3 of 3). Another primary organization did not do that.
+    An organization to create is the one the lead links to, else one made from the contact's `company` and `website`;
+    without a `company` it is `validation_failed`. `ownerId` goes to the organization and the deal that are made. An app needs the leads scopes (see Default scopes).
   - deal: `deals`. `dealname` is `name`, `amount` is `amount`, `pipeline` and `dealstage` are `pipelineId` and `stageId`,
-    `hubspot_owner_id` is `ownerId`. `companyId` is the primary company (type id 5) and `contactIds` every contact (type
+    `hubspot_owner_id` is `ownerId`. `organizationId` is the primary organization (type id 5) and `contactIds` every contact (type
     id 3), read from associations. `closedate` is a moment:
     `closeDate` is its day in the time zone of the account, and a write sends noon of that day there. `closedAt` is the
     same moment on a won or lost deal. `outcome` is that of the deal's stage, so each page of deals also reads the
@@ -120,7 +120,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     missing record is `not_found` before any link changes. Then the associations of the record are read and changed, and
     the record is read again. For links to many (a deal's contacts, an activity's `links`) the missing ones are made
     with `batch/create` and the others removed with `batch/archive`; those that stay keep their labels. For one primary
-    record (a contact's or deal's company, a company's parent) the mark is taken from the old one with
+    record (a contact's or deal's organization, an organization's parent) the mark is taken from the old one with
     `batch/labels/archive`, which leaves it linked, and given to the new one together with the labels it has, because
     `batch/create` replaces the labels of an existing association. A `207` with errors is `validation_failed`. A failure
     part way has no `partial`, which names created records only; the same update sent again finishes the change.
@@ -132,7 +132,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     (`hs_timestamp`) to the handle's clock, except for a task, where it is the due time, a call, where it is the call's
     `at`, a meeting, where it is the start, and an email, where it is the email's `at`, and returns the links it sent
     without reading them back. Links are read with one batch association read per linked object, all pages, in paths
-    that use object type ids (`0-1` contacts, `0-2` companies, `0-3` deals, `0-136` leads). Leads exist only on some
+    that use object type ids (`0-1` contacts, `0-2` organizations, `0-3` deals, `0-136` leads). Leads exist only on some
     plans, so `narrow` asks for one lead: when HubSpot refuses, the connection has no leads, and `maxLinks.lead` is 0 on notes, tasks, calls,
     meetings and emails. A read of the links to leads that is refused for a missing permission counts as no links. `narrow` also asks for one email: a key without
     `sales-email-read` gets 403, and the connection then has no emails. No engagement
@@ -141,7 +141,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     as `a &lt; b`). `body` is sent with `&`, `<` and `>` escaped and new lines as `<br>`. It is read with the tags taken
     out, a new line where a block, a list item or a `<br>` ends, and the characters decoded. `bodyHtml` is the property as
     HubSpot gives it, read only.
-  - note: `hs_note_body` is `body`; `subject` is not declared. Links to contacts, companies, deals and leads (type ids 202, 190, 214, 855).
+  - note: `hs_note_body` is `body`; `subject` is not declared. Links to contacts, organizations, deals and leads (type ids 202, 190, 214, 855).
   - task: `tasks` (`0-27`). `hs_task_subject` is `subject`, `hs_task_body` is `body`, `hubspot_owner_id` is
     `ownerId`. `hs_timestamp` is `due`, always an `instant`: HubSpot keeps a moment, so `dueKinds` is `instant`
     and core refuses a `date` due, and `due` is required on create because `hs_timestamp` is. `subject` is not clearable: HubSpot refuses a
@@ -150,7 +150,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     names `taskStatus` sends it, and is `validation_failed` when `done` disagrees with it; one that names only `done`
     sends `COMPLETED` or `NOT_STARTED`. `hs_task_priority` `LOW`, `MEDIUM`, `HIGH` are `low`, `normal`, `high`; any
     other value is left out. `hs_task_type` and the other task properties are custom fields of the account.
-    `completedAt` is `hs_task_completion_date`, set by HubSpot. Links to contacts, companies, deals and leads (type ids 204, 192, 216, 647).
+    `completedAt` is `hs_task_completion_date`, set by HubSpot. Links to contacts, organizations, deals and leads (type ids 204, 192, 216, 647).
   - call: `calls` (`0-48`). `hs_call_title` is `subject`, `hs_call_body` is `body`, `hubspot_owner_id` is `ownerId`,
     `hs_timestamp` is `at` (required on create, not clearable), `hs_call_direction` `INBOUND`, `OUTBOUND` is
     `direction`, `hs_call_duration` (milliseconds) is `durationSeconds`, rounded, and `hs_call_disposition` is
@@ -161,7 +161,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     has none, is `validation_failed`. `phone` is not clearable: HubSpot keeps both numbers. `direction` is not either:
     HubSpot takes the empty value and keeps the old one. `hs_call_status` and the other
     call properties are custom fields of the account. Links to contacts,
-    companies, deals and leads (type ids 194, 182, 206, 597).
+    organizations, deals and leads (type ids 194, 182, 206, 597).
   - meeting: `meetings` (`0-47`). It has no `listDeleted`: HubSpot answers 400, "Paging through deleted objects is
     not yet supported for object type 0-47" (settled 2026-12-23). `hs_meeting_title` is `subject`, `hs_meeting_body` is `body`, `hubspot_owner_id` is
     `ownerId`, `hs_meeting_location` is `location`. `hs_meeting_start_time` is `startAt`, and a write sends it as
@@ -174,7 +174,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `hs_all_attendee_emails` lists both (settled 2026-12-28). A contact who attends is written as a link: `attendees`
     alone replaces the linked contacts, and with `links` they are added to them. An attendee without a user or a
     contact, or with an answer, is `validation_failed`: `hs_guest_emails` is read-only. `hs_meeting_outcome` and the other meeting properties are custom
-    fields of the account. Links to contacts, companies, deals and leads (type
+    fields of the account. Links to contacts, organizations, deals and leads (type
     ids 200, 188, 212, 601).
   - email: `emails` (`0-49`). `hs_email_subject` is `subject`, `hs_email_text` is `body`, `hs_email_html` is
     `bodyHtml`, `hubspot_owner_id` is `ownerId`, `hs_timestamp` is `at` (required on create, not clearable).
@@ -186,7 +186,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     (settled 2026-12-24). The field definitions name `hs_email_headers` as backing `from`, and the two recipient
     properties as writable although HubSpot marks them read-only, because it works them out from the headers and core
     makes a field whose backing properties are all read-only unwritable. `hs_email_status` and the other email properties are custom fields of
-    the account. Links to contacts, companies, deals and leads (type ids 198, 186, 210, 599). The
+    the account. Links to contacts, organizations, deals and leads (type ids 198, 186, 210, 599). The
     vendor's list of association types has none from an email to a lead; the account names 599, and a link was made with
     the email, read, removed and made again (settled 2026-12-28).
   - Requests ask for every property key of the object from the field cache, because the vendor returns only a default
@@ -203,12 +203,12 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   and does not state the order, so `listDeleted` reads every archived record, 100 per page, and a page can be empty
   with a next one. A record without a readable `archivedAt` is kept, without `deletedAt`. How long archived records
   stay listed is unsettled, so `deletedWindowDays` is absent. After the archived records come the merged ones, for
-  contacts, companies and deals, the objects HubSpot merges: a search for records that have `hs_merged_object_ids` and
+  contacts, organizations and deals, the objects HubSpot merges: a search for records that have `hs_merged_object_ids` and
   changed at or after `since`, each id in it a deletion with `mergedInto` and without `deletedAt`. The archived list
   does not hold those ids. HubSpot gives no time of a merge, so an earlier merge comes again when the record that is
   left changes; the host's delete of an id that is gone changes nothing.
 - Search: vendor filters narrow the results, then the connector keeps only exact matches. The vendor's string filters
-  ignore case, so its result can hold more than an exact match. Company `domain`: `IN` on the normalized domain with
+  ignore case, so its result can hold more than an exact match. Organization `domain`: `IN` on the normalized domain with
   and without `www.`, then the normalized domains compared. Names: `EQ` on the trimmed name, then the trimmed names
   compared, case included. Contact email: `EQ` on the normalized address, then the normalized addresses compared, the
   additional ones too, because the vendor's filter on `email` finds a contact by them (settled 2026-12-24). Contact phone: `EQ` on four
@@ -245,7 +245,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   refused. A merge makes a new record: a get of either old id answers with the new record and its id, and
   `hs_merged_object_ids` of the new one lists the old ids, joined with semicolons. The other email address goes to
   `hs_additional_emails`. The owners `email` filter ignores case, and its list takes a `limit` of at most 500. `IN` on
-  `domain` ignores case. A new company was found by search after 5 seconds and not after 2. A meeting without an owner is
+  `domain` ignores case. A new organization was found by search after 5 seconds and not after 2. A meeting without an owner is
   refused. `hs_additional_emails` joins addresses with semicolons, and so do `hs_email_to_email` and
   `hs_email_cc_email`. The batch association read gives `toObjectId` as a number (text is accepted too). An email's
   association to a lead has type id 599. Leads and tasks cannot be merged.
@@ -268,7 +268,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Webhooks are for version 2 of gimble (https://github.com/BlueRival/gimble/issues/80). The connector read them until
   0.0.26, whose `src/changes.ts` and `src/map/event.ts` hold the working code: version 3 of the request signature, made
   with `clientSecret`, over both the classic events (`contact.creation`) and the `object.*` events.
-- What webhooks send, seen in an account on 2026-12-27 with contacts, companies and deals, subscribed in both formats:
+- What webhooks send, seen in an account on 2026-12-27 with contacts, organizations and deals, subscribed in both formats:
   - The type of an event is in `subscriptionType`, in both formats. No event had `eventType`, which one sample of the
     guide shows. It is still read when the other is missing.
   - `objectTypeId` holds the number, such as `0-1`, never a name.

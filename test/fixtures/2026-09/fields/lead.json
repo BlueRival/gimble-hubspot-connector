@@ -219,7 +219,7 @@
       "custom": false,
       "required": false,
       "readOnly": true,
-      "unifiedField": "companyName"
+      "unifiedField": "organizationName"
     },
     {
       "objectType": "lead",
@@ -229,7 +229,7 @@
       "custom": false,
       "required": false,
       "readOnly": true,
-      "unifiedField": "convertedCompanyId"
+      "unifiedField": "convertedOrganizationId"
     },
     {
       "objectType": "lead",

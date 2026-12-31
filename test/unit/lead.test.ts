@@ -102,20 +102,22 @@ describe('leadOf', () => {
       converted: true,
       convertedAt: '2026-01-04T03:04:05.000Z',
       convertedContactId: '31',
-      convertedCompanyId: '51',
+      convertedOrganizationId: '51',
       convertedDealId: '61',
     });
     for (const category of ['NEW', 'IN_PROGRESS', 'UNQUALIFIED']) {
       expect(at(category).converted).toBe(false);
-      for (const field of ['convertedAt', 'convertedContactId', 'convertedCompanyId', 'convertedDealId'])
+      for (const field of ['convertedAt', 'convertedContactId', 'convertedOrganizationId', 'convertedDealId'])
         expect(at(category)).not.toHaveProperty(field);
     }
   });
 
-  it("reads the company name of the contact, and that of the lead's company when the contact has none", () => {
+  it("reads the organization name of the contact, or else that of the lead's organization", () => {
     const record = leadRecord({ hs_associated_company_name: 'Example Holding' });
-    expect(leadOf(record, view, { person: { ...ada, companyName: 'Example Ltd' } }).companyName).toBe('Example Ltd');
-    expect(leadOf(record, view, { person: ada }).companyName).toBe('Example Holding');
+    expect(leadOf(record, view, { person: { ...ada, organizationName: 'Example Ltd' } }).organizationName).toBe(
+      'Example Ltd',
+    );
+    expect(leadOf(record, view, { person: ada }).organizationName).toBe('Example Holding');
   });
 
   it('falls back to the name of the contact, then to the id, when the lead has no name', () => {
@@ -286,7 +288,7 @@ describe('lead handlers', () => {
     expect(sent[1]?.body).toEqual({ kind: 'json', value: { properties: { lastname: '', jobtitle: 'Engineer' } } });
   });
 
-  it('writes the company name and the website to the primary contact, and empties a cleared website', async () => {
+  it('writes the organization name and the website to the primary contact, and empties a cleared website', async () => {
     const linked = batch(associated('41', { id: '31', types: [primaryContact] }));
     const sentFor = async (changes: object, clear: readonly string[]) => {
       const { http, sent } = fakeHttp([linked, contactRecord, contactRecord, leadRecord({}), linked, batch()]);
@@ -297,7 +299,7 @@ describe('lead handlers', () => {
       expect(got.ok).toBe(true);
       return sent[1]?.body;
     };
-    expect(await sentFor({ companyName: 'Example Ltd', website: 'https://example.com' }, [])).toEqual({
+    expect(await sentFor({ organizationName: 'Example Ltd', website: 'https://example.com' }, [])).toEqual({
       kind: 'json',
       value: { properties: { company: 'Example Ltd', website: 'https://example.com' } },
     });

@@ -2,6 +2,7 @@
   "source": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/companies/create-company",
   "operation": "create",
   "input": {
+    "type": "company",
     "name": "Example Ltd",
     "domain": "example.com",
     "website": "https://example.com",

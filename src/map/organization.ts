@@ -1,8 +1,8 @@
-// How HubSpot company records become unified companies and back, written from:
+// How HubSpot organization records become unified organizations and back, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/companies/guide
 // https://developers.hubspot.com/docs/api-reference/latest/crm/properties/guide
 // https://knowledge.hubspot.com/properties/hubspot-crm-default-company-properties
-import { Company, type CompanyUpdate, Decimal, PhoneNumber } from '@gimble/core';
+import { Organization, type OrganizationUpdate, Decimal, PhoneNumber } from '@gimble/core';
 import { normalizeDomain, type Outcome, type TenantSettings } from '@gimble/core/connector';
 import type { VendorRecord } from '../vendor/record.js';
 import type { UnifiedProperties } from './fields.js';
@@ -22,7 +22,7 @@ import {
   type View,
 } from './record.js';
 
-/** The parts of the one address HubSpot keeps on a company, by unified address field. */
+/** The parts of the one address HubSpot keeps on an organization, by unified address field. */
 const addressProperties = {
   line1: 'address',
   line2: 'address2',
@@ -33,8 +33,8 @@ const addressProperties = {
   countryCode: 'hs_country_code',
 } as const;
 
-/** The company properties that back unified fields, by property name. */
-export const companyUnified: UnifiedProperties = {
+/** The organization properties that back unified fields, by property name. */
+export const organizationUnified: UnifiedProperties = {
   name: 'name',
   domain: 'domain',
   website: 'website',
@@ -42,7 +42,7 @@ export const companyUnified: UnifiedProperties = {
   description: 'description',
   numberofemployees: 'employeeCount',
   annualrevenue: 'annualRevenue',
-  hs_parent_company_id: 'parentCompanyId',
+  hs_parent_company_id: 'parentOrganizationId',
   hubspot_owner_id: 'ownerId',
   phone: 'phones',
   ...Object.fromEntries(Object.values(addressProperties).map((name) => [name, 'addresses'])),
@@ -81,18 +81,19 @@ function detailsOf(properties: Properties, settings: TenantSettings) {
     ...entry('domain', domain === undefined ? undefined : normalizeDomain(domain)),
     ...entry('employeeCount', countOf(text(properties, 'numberofemployees'))),
     ...entry('annualRevenue', revenueOf(text(properties, 'annualrevenue'), settings)),
-    ...entry('parentCompanyId', text(properties, 'hs_parent_company_id')),
+    ...entry('parentOrganizationId', text(properties, 'hs_parent_company_id')),
   };
 }
 
-/** The unified company of a HubSpot company record. A new company does not show its parent, so `parentId` gives it. */
-export function companyOf(record: VendorRecord, view: View, parentId?: string): Company {
+/** The organization of a HubSpot company record. A new company does not show its parent, so `parentId` gives it. */
+export function organizationOf(record: VendorRecord, view: View, parentId?: string): Organization {
   const { properties } = record;
   const details = detailsOf(properties, view.settings);
-  return Company.parse({
+  return Organization.parse({
+    type: 'company',
     ...metaOf(record, view),
     ...details,
-    ...entry('parentCompanyId', parentId),
+    ...entry('parentOrganizationId', parentId),
     name: details['name'] ?? details['domain'] ?? record.id,
     emails: [],
     phones: phonesOf(properties),
@@ -101,16 +102,17 @@ export function companyOf(record: VendorRecord, view: View, parentId?: string): 
   });
 }
 
-function phoneProperties(phones: CompanyUpdate['phones']): Outcome<Sent> {
+function phoneProperties(phones: OrganizationUpdate['phones']): Outcome<Sent> {
   if (phones === undefined) return { ok: true, value: {} };
   const [first, ...rest] = phones;
-  if (rest.length > 0) return invalid('phones', 'This CRM keeps one phone number on a company. Give at most one.');
+  if (rest.length > 0)
+    return invalid('phones', 'This CRM keeps one phone number on an organization. Give at most one.');
   return { ok: true, value: { phone: first?.number ?? '' } };
 }
 
 const sameCurrency = 'This CRM keeps amounts in the currency of the account. Give the amount in that currency.';
 
-function detailProperties(changes: CompanyUpdate, { defaultCurrency }: TenantSettings): Outcome<Sent> {
+function detailProperties(changes: OrganizationUpdate, { defaultCurrency }: TenantSettings): Outcome<Sent> {
   const { annualRevenue, employeeCount, domain } = changes;
   if (annualRevenue?.currency !== undefined && annualRevenue.currency !== defaultCurrency) {
     return invalid('annualRevenue', sameCurrency);
@@ -124,12 +126,20 @@ function detailProperties(changes: CompanyUpdate, { defaultCurrency }: TenantSet
   return { ok: true, value };
 }
 
-/** The HubSpot properties to send for a create or an update of a company. */
-export function companyProperties(changes: CompanyUpdate, view: View, clear: readonly string[] = []): Outcome<Sent> {
-  return joinSent(companyUnified, clear, [
+/** The HubSpot properties to send for a create or an update of an organization. */
+export function organizationProperties(
+  changes: OrganizationUpdate,
+  view: View,
+  clear: readonly string[] = [],
+): Outcome<Sent> {
+  return joinSent(organizationUnified, clear, [
     detailProperties(changes, view.settings),
     phoneProperties(changes.phones),
-    addressSent(changes.addresses, addressProperties, 'This CRM keeps one address on a company. Give at most one.'),
+    addressSent(
+      changes.addresses,
+      addressProperties,
+      'This CRM keeps one address on an organization. Give at most one.',
+    ),
     customSent(changes.customFields, view.settings),
   ]);
 }

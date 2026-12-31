@@ -1,13 +1,13 @@
 // The deal handlers, written from:
 // https://developers.hubspot.com/docs/api-reference/latest/crm/objects/deals/guide (a create names the stage by its id,
-// and links with 5 to a company and 3 to a contact)
+// and links with 5 to an organization and 3 to a contact)
 // https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide (3 "Deal to
-// contact", 5 "Deal to primary company")
+// contact", 5 "Deal to primary organization")
 // https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm
 import type { Deal, DealCreate, DealUpdate, Pipeline, RemoteId, SearchQuery, UpdateOptions } from '@gimble/core';
 import { type CallContext, type FeatureOf, normalizeName, type Outcome } from '@gimble/core/connector';
 import { readOnly, readWrite } from './features.js';
-import { dealContacts, dealToCompany, dealToContact, type Links, primaryDealCompanies } from './links.js';
+import { dealContacts, dealToOrganization, dealToContact, type Links, primaryDealOrganizations } from './links.js';
 import { dealName, dealOf, type DealLinks, dealProperties } from './map/deal.js';
 import { entry } from './map/record.js';
 import { objectHandler, type Matcher, type ObjectSpec } from './object.js';
@@ -19,17 +19,17 @@ const readPipelines = 'deal.pipelines';
 const outcomesOf = (every: readonly Pipeline[]) =>
   new Map(every.flatMap(({ stages }) => stages.map(({ id, outcome }) => [id, outcome] as const)));
 
-/** The primary company and the contacts of each deal, and what the stages mean. */
+/** The primary organization and the contacts of each deal, and what the stages mean. */
 async function dealLinks(ctx: CallContext, ids: readonly string[]): Promise<Outcome<Links<DealLinks>>> {
-  const companies = await primaryDealCompanies(ctx, ids);
-  if (!companies.ok) return companies;
+  const organizations = await primaryDealOrganizations(ctx, ids);
+  if (!organizations.ok) return organizations;
   const contacts = await dealContacts(ctx, ids);
   if (!contacts.ok) return contacts;
   const every = await everyPipeline(ctx, readPipelines);
   if (!every.ok) return every;
   const outcomes = outcomesOf(every.value);
   const linksOf = (id: string): DealLinks => ({
-    ...entry('companyId', companies.value.get(id)),
+    ...entry('organizationId', organizations.value.get(id)),
     contactIds: contacts.value.get(id) ?? [],
     outcomes,
   });
@@ -45,7 +45,7 @@ function matcherOf({ value }: SearchQuery): Matcher {
   };
 }
 
-const companyRelink = primaryRelink('companyId', dealToCompany);
+const organizationRelink = primaryRelink('organizationId', dealToOrganization);
 
 function contactRelink(contactIds: DealUpdate['contactIds'], clear: readonly string[]): readonly Relink[] {
   const wanted = contactIds ?? (clear.includes('contactIds') ? [] : undefined);
@@ -60,9 +60,9 @@ const spec: ObjectSpec<Deal, DealUpdate, DealLinks> = {
   links: dealLinks,
   read: dealOf,
   properties: dealProperties,
-  relinks: ({ companyId, contactIds }, clear) => ({
+  relinks: ({ organizationId, contactIds }, clear) => ({
     ok: true,
-    value: [...companyRelink(companyId, clear), ...contactRelink(contactIds, clear)],
+    value: [...organizationRelink(organizationId, clear), ...contactRelink(contactIds, clear)],
   }),
   matcherOf,
 };
@@ -79,18 +79,18 @@ function probabilityIn(every: readonly Pipeline[], stageId: string, { probabilit
   return probability !== undefined && stage?.outcome === 'open' ? {} : entry('probability', stage?.probability);
 }
 
-/** Creates the deal in the stage it names, or the first open one, linked to its company and contacts. */
+/** Creates the deal in the stage it names, or the first open one, linked to its organization and contacts. */
 async function create(ctx: CallContext, changes: DealCreate): Promise<Outcome<Deal>> {
   const every = await everyPipeline(ctx, readPipelines);
   if (!every.ok) return every;
   const place = placeOf(every.value, changes);
   if (!place.ok) return place;
-  const { companyId, contactIds = [] } = changes;
+  const { organizationId, contactIds = [] } = changes;
   const associations = [
-    ...(companyId === undefined ? [] : [{ id: companyId, typeId: dealToCompany.typeId }]),
+    ...(organizationId === undefined ? [] : [{ id: organizationId, typeId: dealToOrganization.typeId }]),
     ...contactIds.map((id) => ({ id, typeId: dealToContact.typeId })),
   ];
-  const linked = { ...entry('companyId', companyId), contactIds, outcomes: outcomesOf(every.value) };
+  const linked = { ...entry('organizationId', organizationId), contactIds, outcomes: outcomesOf(every.value) };
   const made = objectHandler<Deal, DealCreate, DealUpdate, DealLinks>({
     ...spec,
     created: () => ({ ok: true, value: { properties: {}, associations, linked } }),
@@ -161,7 +161,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     probability: { ...readWrite, clearable: false },
     closeDate: readWrite,
     lostReason: readWrite,
-    companyId: readWrite,
+    organizationId: readWrite,
     ownerId: readWrite,
     source: readOnly,
     pipelineId: { ...readWrite, clearable: false },
